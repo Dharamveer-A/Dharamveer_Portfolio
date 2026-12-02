@@ -1,18 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8f9fa;
-  --foreground: #121417;
-  --surface: #ffffff;
-  --border-subtle: #e3e6ed;
-  --figma-blue: #0d99ff;
-  --figma-red: #f24822;
+  --background: #07090d;
+  --foreground: #f8fafc;
+  --surface: #0e1218;
+  --surface-elevated: #131822;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --accent-sky: #38bdf8;
+  --accent-blue: #0d99ff;
   --drag-scale: 1;
 }
 
 @media (max-width: 1023px) {
   :root {
-    --drag-scale: 0.65;
+    --drag-scale: 0.56;
   }
 }
 
@@ -31,6 +32,7 @@
 
 html {
   scroll-behavior: smooth;
+  color-scheme: dark;
 }
 
 body {
@@ -40,16 +42,19 @@ body {
   overflow-x: clip;
 }
 
-.canvas-paper-grid {
-  background-color: #f8f9fa;
-  background-image: radial-gradient(circle, #cfd5e0 1.1px, transparent 1.1px);
-  background-size: 22px 22px;
+.canvas-dark-grid {
+  background-color: #07090d;
+  background-image:
+    radial-gradient(ellipse 75% 45% at 50% -5%, rgba(56, 189, 248, 0.11), transparent 70%),
+    radial-gradient(ellipse 55% 35% at 85% 25%, rgba(167, 139, 250, 0.07), transparent 70%),
+    radial-gradient(circle, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
 }
 
-.artboard-micro-grid {
+.artboard-dark-micro-grid {
   background-image:
-    linear-gradient(to right, rgba(18, 20, 23, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(18, 20, 23, 0.035) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
@@ -57,9 +62,10 @@ body {
   display: inline-block;
   width: 2.5px;
   height: 0.95em;
-  margin-left: 2px;
+  margin-left: 3px;
   vertical-align: -0.1em;
-  background-color: #0d99ff;
+  background-color: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
   animation: swarm-blink 0.8s steps(1) infinite;
 }
 
@@ -69,12 +75,12 @@ body {
   }
 }
 
-/* Synchronized physical drag-and-drop transitions */
+/* Clumsy corner-drag animation with subtle overshoot settle */
 .drag-piece {
   will-change: transform, opacity;
   transition:
-    transform 1.05s cubic-bezier(0.2, 0.95, 0.3, 1),
-    opacity 0.22s ease,
+    transform 1.15s cubic-bezier(0.22, 1.16, 0.36, 1),
+    opacity 0.25s ease,
     border-color 0.25s ease,
     box-shadow 0.3s ease;
 }
@@ -86,7 +92,7 @@ body {
     calc(var(--dx, 0px) * var(--drag-scale)),
     calc(var(--dy, 0px) * var(--drag-scale)),
     0
-  ) scale(0.84) rotate(var(--rot, 0deg));
+  ) scale(0.82) rotate(var(--rot, 0deg));
 }
 
 .drag-piece[data-piece="staged"] {
@@ -95,10 +101,10 @@ body {
     calc(var(--dx, 0px) * var(--drag-scale)),
     calc(var(--dy, 0px) * var(--drag-scale)),
     0
-  ) scale(0.9) rotate(var(--rot, 0deg));
+  ) scale(0.88) rotate(var(--rot, 0deg));
   box-shadow:
-    0 0 0 2px rgba(13, 153, 255, 0.48),
-    0 24px 48px -12px rgba(18, 20, 23, 0.26);
+    0 0 0 2px rgba(56, 189, 248, 0.55),
+    0 26px 54px -12px rgba(0, 0, 0, 0.7);
 }
 
 .drag-piece[data-piece="landed"] {
@@ -117,8 +123,8 @@ body {
 }
 
 ::selection {
-  background-color: rgba(13, 153, 255, 0.22);
-  color: #094074;
+  background-color: rgba(56, 189, 248, 0.28);
+  color: #e0f2fe;
 }
 
 @media (prefers-reduced-motion: reduce) {

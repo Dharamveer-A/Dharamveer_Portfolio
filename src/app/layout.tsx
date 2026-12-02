@@ -26,9 +26,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
-      <body className="canvas-paper-grid min-h-full text-[#121417] flex flex-col">
+      <body className="canvas-dark-grid min-h-full text-[#F8FAFC] flex flex-col">
         {children}
       </body>
     </html>

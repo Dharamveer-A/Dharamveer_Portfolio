@@ -14,6 +14,7 @@ export type PieceState = "hidden" | "staged" | "landed";
 export type PieceId =
   | "heroFrame"
   | "heroBadge"
+  | "heroTitle"
   | "heroSummary"
   | "heroCta"
   | "heroPhoto"
@@ -45,6 +46,7 @@ export interface CursorHighlightEvent {
 export const ALL_PIECE_IDS: PieceId[] = [
   "heroFrame",
   "heroBadge",
+  "heroTitle",
   "heroSummary",
   "heroCta",
   "heroPhoto",
@@ -68,7 +70,9 @@ export const ALL_PIECE_IDS: PieceId[] = [
   "contactForm",
 ];
 
-export function createPieceMap(defaultState: PieceState): Record<PieceId, PieceState> {
+export function createPieceMap(
+  defaultState: PieceState
+): Record<PieceId, PieceState> {
   const map = {} as Record<PieceId, PieceState>;
   ALL_PIECE_IDS.forEach((id) => {
     map[id] = defaultState;

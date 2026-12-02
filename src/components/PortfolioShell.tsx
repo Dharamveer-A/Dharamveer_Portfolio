@@ -39,28 +39,15 @@ export function PortfolioShell() {
     heroPenDrawn: false,
   });
 
-  // Global "/" cursor chat and "Escape" instant skip shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !chatOpen) {
+      if (e.key === "Escape") {
         setInstantFinishTick((t) => t + 1);
-        return;
       }
-      if (e.key !== "/") return;
-      const target = e.target as HTMLElement | null;
-      const isTyping =
-        target?.tagName === "INPUT" ||
-        target?.tagName === "TEXTAREA" ||
-        target?.isContentEditable;
-      if (isTyping) return;
-
-      e.preventDefault();
-      setChatOpen((prev) => !prev);
     };
-
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [chatOpen]);
+  }, []);
 
   const handleSetPiece = useCallback((id: PieceId, state: PieceState) => {
     setPieces((prev) => (prev[id] === state ? prev : { ...prev, [id]: state }));
@@ -147,10 +134,10 @@ export function PortfolioShell() {
         ref={rootRef}
         className="relative flex min-h-screen flex-col overflow-x-clip"
       >
-        {/* Top & Left Figma Rulers appear once Hero lands */}
+        {/* Top & Left Dark Studio Rulers */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none hidden lg:flex fixed top-0 left-5 right-0 z-30 h-5 items-center justify-between border-b border-[#E3E6ED] bg-[#F2F4F7]/90 px-8 font-mono text-[10px] text-zinc-400 backdrop-blur-xs transition-opacity duration-500 ${
+          className={`pointer-events-none hidden lg:flex fixed top-0 left-5 right-0 z-30 h-5 items-center justify-between border-b border-white/[0.06] bg-[#0B0E14]/90 px-8 font-mono text-[10px] text-slate-500 backdrop-blur-xs transition-opacity duration-500 ${
             toolbarVisible ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -164,12 +151,11 @@ export function PortfolioShell() {
         </div>
         <div
           aria-hidden="true"
-          className={`pointer-events-none hidden lg:block fixed top-0 left-0 bottom-0 z-30 w-5 border-r border-[#E3E6ED] bg-[#F2F4F7]/90 transition-opacity duration-500 ${
+          className={`pointer-events-none hidden lg:block fixed top-0 left-0 bottom-0 z-30 w-5 border-r border-white/[0.06] bg-[#0B0E14]/90 transition-opacity duration-500 ${
             toolbarVisible ? "opacity-100" : "opacity-0"
           }`}
         />
 
-        {/* Solo-to-Split Swarm Cursors Overlay */}
         <SwarmEngine
           rootRef={rootRef}
           cursorsEnabled={cursorsEnabled}
@@ -185,13 +171,12 @@ export function PortfolioShell() {
           onPointerCoords={setCoords}
         />
 
-        {/* Floating Skip Intro Pill during initial blank -> split choreography */}
         {!toolbarVisible && cursorsEnabled && (
           <button
             type="button"
             onClick={handleInstantFinish}
             data-no-ping
-            className="fixed top-5 right-5 z-50 rounded-full border border-zinc-200 bg-white/90 px-3.5 py-1.5 font-mono text-xs font-medium text-zinc-700 shadow-md backdrop-blur-sm transition-colors hover:border-[#0D99FF] hover:text-[#0D99FF]"
+            className="fixed top-4 right-4 sm:top-5 sm:right-5 z-50 rounded-full border border-white/15 bg-[#121722]/90 px-3.5 py-1.5 font-mono text-xs font-medium text-slate-200 shadow-lg backdrop-blur-md transition-colors hover:border-sky-400 hover:text-sky-300"
           >
             Skip intro (Esc)
           </button>
