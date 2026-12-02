@@ -5,21 +5,13 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, ExternalLink, Layers, X } from "lucide-react";
 import { dharamveerData, type ProjectItem } from "@/data/portfolio";
 import { CanvasFrame, CornerHandles } from "./CanvasFrame";
-import { useSwarm, type PieceId } from "./SwarmContext";
+import { TypedText } from "./SwarmContext";
 import { GitHubIcon } from "./SocialIcons";
-
-const PROJECT_OFFSETS: Array<{ dx: string; dy: string; rot: string }> = [
-  { dx: "-500px", dy: "-180px", rot: "-8deg" },
-  { dx: "500px", dy: "-180px", rot: "8deg" },
-  { dx: "-500px", dy: "210px", rot: "7deg" },
-  { dx: "500px", dy: "210px", rot: "-7deg" },
-];
 
 export function ProjectsSection() {
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
     null
   );
-  const { pieces } = useSwarm();
 
   useEffect(() => {
     if (!selectedProject) return;
@@ -34,53 +26,47 @@ export function ProjectsSection() {
     <>
       <CanvasFrame
         id="projects"
-        framePiece="projHeader"
         label="Frame 03 / Selected Projects"
         dimensions="4 shipped builds"
       >
         <div className="p-4 sm:p-8 lg:p-10">
-          <div
-            className={`mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between transition-opacity duration-500 ${
-              pieces.projHeader === "landed" ? "opacity-100" : "opacity-0"
-            }`}
-          >
-            <div>
-              <h2 className="text-2xl font-bold tracking-[-0.025em] text-white sm:text-3xl">
-                Featured Engineering Projects
-              </h2>
-              <p className="mt-1.5 text-sm text-slate-400">
-                Click any project component to inspect problem framing,
-                architecture, and GitHub source.
-              </p>
+          <div data-drag-slot="projHeader" className="mb-8">
+            <div
+              data-drag-el="projHeader"
+              data-built="false"
+              className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"
+            >
+              <div>
+                <h2 className="min-h-[1.3em] text-2xl font-bold tracking-[-0.025em] text-white sm:text-3xl">
+                  <TypedText
+                    id="proj-heading"
+                    text="Featured Engineering Projects"
+                  />
+                </h2>
+                <p className="mt-1.5 text-sm text-slate-400">
+                  Click any project component to inspect problem framing,
+                  architecture, and GitHub source.
+                </p>
+              </div>
+              <span className="font-mono text-xs text-slate-500">
+                ◇ {dharamveerData.projects.length} components
+              </span>
             </div>
-            <span className="font-mono text-xs text-slate-500">
-              ◇ {dharamveerData.projects.length} components
-            </span>
           </div>
 
           <div className="grid gap-5 md:grid-cols-2">
             {dharamveerData.projects.map((project, idx) => {
-              const pieceId = `proj${idx}` as PieceId;
-              const offset = PROJECT_OFFSETS[idx] ?? PROJECT_OFFSETS[0];
+              const dragId = `proj${idx}`;
 
               return (
-                <div key={project.id} data-cursor-target={`proj-${idx}`}>
+                <div key={project.id} data-drag-slot={dragId}>
                   <article
-                    data-piece={pieces[pieceId]}
-                    style={
-                      {
-                        "--dx": offset.dx,
-                        "--dy": offset.dy,
-                        "--rot": offset.rot,
-                      } as React.CSSProperties
-                    }
+                    data-drag-el={dragId}
+                    data-built="false"
                     onClick={() => setSelectedProject(project)}
-                    className="drag-piece group/card relative flex h-full cursor-pointer flex-col justify-between rounded-xl border border-white/[0.08] bg-[#131822] p-5 sm:p-6 hover:-translate-y-0.5 hover:border-sky-400/55 hover:bg-[#171E2B] hover:shadow-[0_18px_38px_-14px_rgba(56,189,248,0.25)]"
+                    className="group/card relative flex h-full cursor-pointer flex-col justify-between rounded-xl border border-white/[0.08] bg-[#131822] p-5 sm:p-6 hover:-translate-y-0.5 hover:border-sky-400/55 hover:bg-[#171E2B] hover:shadow-[0_18px_38px_-14px_rgba(56,189,248,0.25)]"
                   >
-                    <CornerHandles
-                      visible={pieces[pieceId] === "staged"}
-                      color={project.accentColor}
-                    />
+                    <CornerHandles color={project.accentColor} />
 
                     <div>
                       <div className="mb-3 flex items-center justify-between font-mono text-xs">
@@ -96,8 +82,11 @@ export function ProjectsSection() {
 
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <h3 className="text-lg font-semibold tracking-tight text-white transition-colors group-hover/card:text-sky-300">
-                            {project.name}
+                          <h3 className="min-h-[1.4em] text-lg font-semibold tracking-tight text-white transition-colors group-hover/card:text-sky-300">
+                            <TypedText
+                              id={`proj-title-${idx}`}
+                              text={project.name}
+                            />
                           </h3>
                           <p className="font-mono text-xs text-slate-400">
                             {project.subtitle}
@@ -168,7 +157,7 @@ export function ProjectsSection() {
         </div>
       </CanvasFrame>
 
-      {/* Dark Glass Component Inspector Modal */}
+      {/* Solid Dark Inspector Modal */}
       <AnimatePresence>
         {selectedProject && (
           <motion.div
@@ -176,7 +165,7 @@ export function ProjectsSection() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelectedProject(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
           >
             <motion.div
               role="dialog"
@@ -188,7 +177,7 @@ export function ProjectsSection() {
               transition={{ type: "spring", stiffness: 360, damping: 28 }}
               onClick={(e) => e.stopPropagation()}
               data-no-ping
-              className="relative max-h-[88dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-sky-400/35 bg-[#0F141D] p-5 text-slate-100 shadow-[0_24px_80px_rgba(0,0,0,0.85)] sm:p-7"
+              className="relative max-h-[88dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-sky-400/40 bg-[#0B0F17] p-5 text-slate-100 shadow-[0_24px_80px_rgba(0,0,0,0.95)] sm:p-7"
             >
               <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
                 <div>
@@ -209,7 +198,7 @@ export function ProjectsSection() {
                   type="button"
                   onClick={() => setSelectedProject(null)}
                   aria-label="Close inspector"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-slate-400 hover:bg-white/10 hover:text-white"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.06] text-slate-300 hover:bg-white/15 hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -234,7 +223,7 @@ export function ProjectsSection() {
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3.5">
+                <div className="rounded-xl border border-white/[0.08] bg-white/[0.04] p-3.5">
                   <h4 className="font-mono text-[11px] uppercase tracking-wider text-slate-500">
                     Key Highlights
                   </h4>

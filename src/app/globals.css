@@ -8,19 +8,6 @@
   --border-subtle: rgba(255, 255, 255, 0.08);
   --accent-sky: #38bdf8;
   --accent-blue: #0d99ff;
-  --drag-scale: 1;
-}
-
-@media (max-width: 1023px) {
-  :root {
-    --drag-scale: 0.56;
-  }
-}
-
-@media (max-width: 767px) {
-  :root {
-    --drag-scale: 0.34;
-  }
 }
 
 @theme inline {
@@ -65,7 +52,7 @@ body {
   margin-left: 3px;
   vertical-align: -0.1em;
   background-color: #38bdf8;
-  box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
   animation: swarm-blink 0.8s steps(1) infinite;
 }
 
@@ -75,41 +62,20 @@ body {
   }
 }
 
-/* Clumsy corner-drag animation with subtle overshoot settle */
-.drag-piece {
-  will-change: transform, opacity;
-  transition:
-    transform 1.15s cubic-bezier(0.22, 1.16, 0.36, 1),
-    opacity 0.25s ease,
-    border-color 0.25s ease,
-    box-shadow 0.3s ease;
-}
-
-.drag-piece[data-piece="hidden"] {
+/* Elements wait invisibly until picked up & dragged from off-display */
+[data-swarm-active="true"] [data-drag-el][data-built="false"] {
   opacity: 0;
   pointer-events: none;
-  transform: translate3d(
-    calc(var(--dx, 0px) * var(--drag-scale)),
-    calc(var(--dy, 0px) * var(--drag-scale)),
-    0
-  ) scale(0.82) rotate(var(--rot, 0deg));
 }
 
-.drag-piece[data-piece="staged"] {
-  opacity: 1;
-  transform: translate3d(
-    calc(var(--dx, 0px) * var(--drag-scale)),
-    calc(var(--dy, 0px) * var(--drag-scale)),
-    0
-  ) scale(0.88) rotate(var(--rot, 0deg));
+[data-drag-el] {
+  will-change: transform, opacity;
+}
+
+[data-drag-el][data-dragging="true"] {
   box-shadow:
-    0 0 0 2px rgba(56, 189, 248, 0.55),
-    0 26px 54px -12px rgba(0, 0, 0, 0.7);
-}
-
-.drag-piece[data-piece="landed"] {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1) rotate(0deg) !important;
+    0 0 0 2px rgba(56, 189, 248, 0.58),
+    0 28px 60px -12px rgba(0, 0, 0, 0.85) !important;
 }
 
 .swarm-pen-path {
@@ -131,10 +97,9 @@ body {
   html {
     scroll-behavior: auto;
   }
-  .drag-piece {
+  [data-swarm-active="true"] [data-drag-el][data-built="false"] {
     opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
+    pointer-events: auto !important;
   }
   .swarm-pen-path {
     stroke-dashoffset: 0 !important;

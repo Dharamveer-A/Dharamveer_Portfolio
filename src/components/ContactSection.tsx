@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { dharamveerData } from "@/data/portfolio";
 import { CanvasFrame } from "./CanvasFrame";
-import { useSwarm } from "./SwarmContext";
+import { TypedText } from "./SwarmContext";
 import { GitHubIcon, LinkedInIcon } from "./SocialIcons";
 
 export function ContactSection() {
@@ -22,7 +22,6 @@ export function ContactSection() {
   const [sentNotice, setSentNotice] = useState(false);
 
   const { profile } = dharamveerData;
-  const { pieces } = useSwarm();
 
   const handleCopy = async () => {
     try {
@@ -48,31 +47,26 @@ export function ContactSection() {
   return (
     <CanvasFrame
       id="contact"
-      framePiece="contactHeader"
       label="Frame 05 / Contact & Links"
       dimensions="Tirupur / Coimbatore, India"
     >
       <div className="grid gap-6 p-4 sm:gap-8 sm:p-8 lg:grid-cols-12 lg:p-10">
-        {/* Left Corner Drag */}
-        <div data-cursor-target="contact-info" className="lg:col-span-6">
+        <div data-drag-slot="contactInfo" className="lg:col-span-6">
           <div
-            data-piece={pieces.contactInfo}
-            style={
-              {
-                "--dx": "-480px",
-                "--dy": "200px",
-                "--rot": "-6deg",
-              } as React.CSSProperties
-            }
-            className="drag-piece flex h-full flex-col justify-between"
+            data-drag-el="contactInfo"
+            data-built="false"
+            className="flex h-full flex-col justify-between"
           >
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1 font-mono text-xs font-medium text-sky-300">
                 <Mail className="h-3.5 w-3.5" />
                 Get in touch
               </span>
-              <h2 className="mt-4 text-2xl font-bold tracking-[-0.025em] text-white sm:text-3xl">
-                Open to AI/ML, Backend & SWE Internships.
+              <h2 className="mt-4 min-h-[2.3em] text-2xl font-bold tracking-[-0.025em] text-white sm:text-3xl">
+                <TypedText
+                  id="contact-heading"
+                  text="Open to AI/ML, Backend & SWE Internships."
+                />
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-slate-400">
                 Reach out for internships, research collaborations, or technical
@@ -148,20 +142,13 @@ export function ContactSection() {
           </div>
         </div>
 
-        {/* Right Corner Drag: Quick Note Form */}
-        <div data-cursor-target="contact-form" className="lg:col-span-6">
+        <div data-drag-slot="contactForm" className="lg:col-span-6">
           <form
             onSubmit={handleQuickMailto}
-            data-piece={pieces.contactForm}
-            style={
-              {
-                "--dx": "480px",
-                "--dy": "200px",
-                "--rot": "6deg",
-              } as React.CSSProperties
-            }
+            data-drag-el="contactForm"
+            data-built="false"
             data-no-ping
-            className="drag-piece rounded-2xl border border-white/[0.08] bg-[#131822] p-5"
+            className="rounded-2xl border border-white/[0.08] bg-[#131822] p-5"
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-slate-400">
               <span className="whitespace-nowrap">Quick Note</span>

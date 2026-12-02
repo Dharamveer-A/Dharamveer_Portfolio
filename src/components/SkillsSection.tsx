@@ -10,41 +10,40 @@ import {
 } from "lucide-react";
 import { dharamveerData } from "@/data/portfolio";
 import { CanvasFrame } from "./CanvasFrame";
-import { useSwarm } from "./SwarmContext";
+import { TypedText, useSwarm } from "./SwarmContext";
 import { GitHubIcon } from "./SocialIcons";
 
 export function SkillsSection() {
   const { leetcode, skillGroups, profile } = dharamveerData;
-  const { pieces } = useSwarm();
+  const { cursorsEnabled, instantMode, leetcodeSolvedDisplay } = useSwarm();
+
+  const displayedSolved =
+    !cursorsEnabled || instantMode ? leetcode.totalSolved : leetcodeSolvedDisplay;
 
   return (
     <CanvasFrame
       id="skills"
-      framePiece="skillHeader"
       label="Frame 04 / DSA, Stack & Education"
       dimensions="455 LeetCode · B.E. CSE"
     >
       <div className="space-y-6 p-4 sm:space-y-8 sm:p-8 lg:p-10">
-        {/* Top Row: LeetCode (Left Corner) + Tech Stack (Right Corner) */}
+        {/* Top Row: LeetCode + 3 Separate Self-Building Skill Boxes */}
         <div className="grid gap-6 lg:grid-cols-12">
-          <div data-cursor-target="skill-lc" className="min-w-0 lg:col-span-5">
+          <div data-drag-slot="skillLc" className="min-w-0 lg:col-span-5">
             <div
-              data-piece={pieces.skillLc}
-              style={
-                {
-                  "--dx": "-500px",
-                  "--dy": "190px",
-                  "--rot": "-7deg",
-                } as React.CSSProperties
-              }
-              className="drag-piece flex h-full flex-col justify-between rounded-xl border border-white/[0.08] bg-[#131822] p-4 sm:p-5"
+              data-drag-el="skillLc"
+              data-built="false"
+              className="flex h-full flex-col justify-between rounded-xl border border-white/[0.08] bg-[#131822] p-4 sm:p-5"
             >
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-3">
                   <div className="flex items-center gap-2">
                     <Code2 className="h-4 w-4 text-amber-400" />
-                    <h2 className="text-base font-semibold text-white">
-                      LeetCode DSA Progress
+                    <h2 className="min-h-[1.3em] text-base font-semibold text-white">
+                      <TypedText
+                        id="skill-lc-title"
+                        text="LeetCode DSA Progress"
+                      />
                     </h2>
                   </div>
                   <span className="font-mono text-xs text-slate-400">
@@ -54,8 +53,8 @@ export function SkillsSection() {
 
                 <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
                   <div>
-                    <span className="text-3xl font-bold tracking-tight text-white">
-                      {leetcode.totalSolved}
+                    <span className="tabular-nums text-3xl font-bold tracking-tight text-white">
+                      {displayedSolved}
                     </span>
                     <span className="ml-1.5 text-sm text-slate-400">
                       problems solved
@@ -141,71 +140,60 @@ export function SkillsSection() {
             </div>
           </div>
 
-          <div data-cursor-target="skill-stack" className="min-w-0 lg:col-span-7">
-            <div
-              data-piece={pieces.skillStack}
-              style={
-                {
-                  "--dx": "500px",
-                  "--dy": "190px",
-                  "--rot": "7deg",
-                } as React.CSSProperties
-              }
-              className="drag-piece grid h-full gap-4 sm:grid-cols-2 xl:grid-cols-3"
-            >
-              {skillGroups.map((group) => (
-                <div
-                  key={group.id}
-                  className="rounded-xl border border-white/[0.08] bg-[#131822] p-4"
-                >
-                  <div className="mb-3 flex items-center justify-between border-b border-white/[0.07] pb-2">
-                    <h3 className="text-sm font-semibold text-white">
-                      {group.title}
-                    </h3>
-                    <span className="font-mono text-[11px] text-slate-500">
-                      --{group.tokenPrefix}
-                    </span>
-                  </div>
-                  <div className="space-y-2">
-                    {group.items.map((item) => (
-                      <div
-                        key={item.name}
-                        className="flex items-center gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/35 hover:bg-white/[0.06]"
-                      >
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: item.color }}
-                        />
-                        <span className="truncate">{item.name}</span>
-                      </div>
-                    ))}
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3 lg:col-span-7">
+            {skillGroups.map((group, idx) => {
+              const dragId = `skillStack${idx}`;
+
+              return (
+                <div key={group.id} data-drag-slot={dragId} className="min-w-0">
+                  <div
+                    data-drag-el={dragId}
+                    data-built="false"
+                    className="h-full rounded-xl border border-white/[0.08] bg-[#131822] p-4"
+                  >
+                    <div className="mb-3 flex items-center justify-between border-b border-white/[0.07] pb-2">
+                      <h3 className="text-sm font-semibold text-white">
+                        {group.title}
+                      </h3>
+                      <span className="font-mono text-[11px] text-slate-500">
+                        --{group.tokenPrefix}
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      {group.items.map((item) => (
+                        <div
+                          key={item.name}
+                          className="flex items-center gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/35 hover:bg-white/[0.06]"
+                        >
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: item.color }}
+                          />
+                          <span className="truncate">{item.name}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* Bottom-Left Corner Drag: Education & Languages Bar */}
-        <div data-cursor-target="skill-edu">
+        {/* Education & Languages Bar */}
+        <div data-drag-slot="skillEdu">
           <div
-            data-piece={pieces.skillEdu}
-            style={
-              {
-                "--dx": "-440px",
-                "--dy": "230px",
-                "--rot": "6deg",
-              } as React.CSSProperties
-            }
-            className="drag-piece flex flex-col justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#131822] p-4 sm:flex-row sm:items-center sm:p-6"
+            data-drag-el="skillEdu"
+            data-built="false"
+            className="flex flex-col justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#131822] p-4 sm:flex-row sm:items-center sm:p-6"
           >
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-sm font-semibold text-white">
                 <GraduationCap className="h-4 w-4 text-sky-400" />
                 <span>Education</span>
               </div>
-              <h3 className="text-sm sm:text-base font-semibold text-slate-100">
-                {profile.degree}
+              <h3 className="min-h-[1.35em] text-sm sm:text-base font-semibold text-slate-100">
+                <TypedText id="skill-edu-degree" text={profile.degree} />
               </h3>
               <p className="text-xs sm:text-sm text-slate-400">
                 {profile.college}

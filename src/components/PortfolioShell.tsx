@@ -4,11 +4,11 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CanvasToolbar } from "./CanvasToolbar";
 import { SwarmEngine } from "./SwarmEngine";
 import {
-  createPieceMap,
+  ALL_FRAMES_REVEALED,
+  INITIAL_FRAMES,
   SwarmProvider,
   type CursorHighlightEvent,
-  type PieceId,
-  type PieceState,
+  type SectionId,
 } from "./SwarmContext";
 import { HeroSection } from "./HeroSection";
 import { ExperienceSection } from "./ExperienceSection";
@@ -16,32 +16,30 @@ import { ProjectsSection } from "./ProjectsSection";
 import { SkillsSection } from "./SkillsSection";
 import { ContactSection } from "./ContactSection";
 import { CanvasStatusBar } from "./CanvasStatusBar";
+import { dharamveerData } from "@/data/portfolio";
 
 export function PortfolioShell() {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [cursorsEnabled, setCursorsEnabled] = useState(true);
+  const [instantMode, setInstantMode] = useState(false);
   const [buildRunId, setBuildRunId] = useState(1);
   const [instantFinishTick, setInstantFinishTick] = useState(0);
   const [toolbarVisible, setToolbarVisible] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
-  const [coords, setCoords] = useState({ x: 0, y: 0 });
-  const [pieces, setPieces] = useState<Record<PieceId, PieceState>>(() =>
-    createPieceMap("hidden")
-  );
+  const [revealedFrames, setRevealedFrames] =
+    useState<Record<SectionId, boolean>>(INITIAL_FRAMES);
   const [activeHighlight, setActiveHighlight] =
     useState<CursorHighlightEvent | null>(null);
-  const [typingState, setTypingState] = useState({
-    typedHeroName: "",
-    typedHeroRole: "",
-    nameCaretOn: false,
-    roleCaretOn: false,
-    heroSelectionFlash: false,
-    heroPenDrawn: false,
-  });
+  const [typedValues, setTypedValues] = useState<Record<string, string>>({});
+  const [activeCarets, setActiveCarets] = useState<Record<string, boolean>>({});
+  const [heroSelectionFlash, setHeroSelectionFlash] = useState(false);
+  const [heroPenDrawn, setHeroPenDrawn] = useState(false);
+  const [leetcodeSolvedDisplay, setLeetcodeSolvedDisplay] = useState(0);
+  const [coords, setCoords] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        setInstantMode(true);
         setInstantFinishTick((t) => t + 1);
       }
     };
@@ -49,48 +47,49 @@ export function PortfolioShell() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const handleSetPiece = useCallback((id: PieceId, state: PieceState) => {
-    setPieces((prev) => (prev[id] === state ? prev : { ...prev, [id]: state }));
+  const handleRevealFrame = useCallback((id: SectionId) => {
+    setRevealedFrames((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
   }, []);
 
-  const handleLandAllPieces = useCallback(() => {
-    setPieces(createPieceMap("landed"));
+  const handleResetFrames = useCallback(() => {
+    setRevealedFrames(INITIAL_FRAMES);
   }, []);
 
-  const handleSetHeroTyping = useCallback(
-    (patch: Partial<typeof typingState>) => {
-      setTypingState((prev) => ({ ...prev, ...patch }));
+  const handleRevealAllFrames = useCallback(() => {
+    setRevealedFrames(ALL_FRAMES_REVEALED);
+  }, []);
+
+  const handleTypePatch = useCallback(
+    (key: string, value: string, caretActive: boolean) => {
+      setTypedValues((prev) => ({ ...prev, [key]: value }));
+      setActiveCarets((prev) => ({ ...prev, [key]: caretActive }));
     },
     []
   );
+
+  const handleResetTyped = useCallback(() => {
+    setTypedValues({});
+    setActiveCarets({});
+  }, []);
 
   const handleToggleCursors = () => {
     setCursorsEnabled((prev) => {
       const next = !prev;
       if (!next) {
-        setActiveHighlight(null);
+        setInstantMode(true);
         setToolbarVisible(true);
-        setPieces(createPieceMap("landed"));
-        setTypingState({
-          typedHeroName: "Dharamveer A",
-          typedHeroRole:
-            "Aspiring AI/ML Engineer · Computer Vision, NLP & Systems Builder",
-          nameCaretOn: false,
-          roleCaretOn: false,
-          heroSelectionFlash: false,
-          heroPenDrawn: true,
-        });
+        setRevealedFrames(ALL_FRAMES_REVEALED);
+        setHeroPenDrawn(true);
+        setHeroSelectionFlash(false);
+        setLeetcodeSolvedDisplay(dharamveerData.leetcode.totalSolved);
       } else {
+        setInstantMode(false);
         setToolbarVisible(false);
-        setPieces(createPieceMap("hidden"));
-        setTypingState({
-          typedHeroName: "",
-          typedHeroRole: "",
-          nameCaretOn: false,
-          roleCaretOn: false,
-          heroSelectionFlash: false,
-          heroPenDrawn: false,
-        });
+        setRevealedFrames(INITIAL_FRAMES);
+        setTypedValues({});
+        setActiveCarets({});
+        setHeroPenDrawn(false);
+        setLeetcodeSolvedDisplay(0);
         setBuildRunId((n) => n + 1);
       }
       return next;
@@ -100,38 +99,43 @@ export function PortfolioShell() {
   const handleReplayBuild = () => {
     setActiveHighlight(null);
     setCursorsEnabled(true);
+    setInstantMode(false);
     setToolbarVisible(false);
-    setPieces(createPieceMap("hidden"));
-    setTypingState({
-      typedHeroName: "",
-      typedHeroRole: "",
-      nameCaretOn: false,
-      roleCaretOn: false,
-      heroSelectionFlash: false,
-      heroPenDrawn: false,
-    });
+    setRevealedFrames(INITIAL_FRAMES);
+    setTypedValues({});
+    setActiveCarets({});
+    setHeroSelectionFlash(false);
+    setHeroPenDrawn(false);
+    setLeetcodeSolvedDisplay(0);
     setBuildRunId((n) => n + 1);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleInstantFinish = () => {
+    setInstantMode(true);
     setInstantFinishTick((n) => n + 1);
   };
 
-  const allBuilt = Object.values(pieces).every((p) => p === "landed");
+  const allBuilt = Object.values(revealedFrames).every(Boolean);
 
   return (
     <SwarmProvider
       value={{
-        pieces,
-        toolbarVisible,
-        activeHighlight: cursorsEnabled ? activeHighlight : null,
         cursorsEnabled,
-        ...typingState,
+        instantMode,
+        toolbarVisible,
+        revealedFrames,
+        activeHighlight: cursorsEnabled ? activeHighlight : null,
+        typedValues,
+        activeCarets,
+        heroSelectionFlash,
+        heroPenDrawn,
+        leetcodeSolvedDisplay,
       }}
     >
       <div
         ref={rootRef}
+        data-swarm-active={cursorsEnabled && !instantMode ? "true" : "false"}
         className="relative flex min-h-screen flex-col overflow-x-clip"
       >
         {/* Top & Left Dark Studio Rulers */}
@@ -161,13 +165,16 @@ export function PortfolioShell() {
           cursorsEnabled={cursorsEnabled}
           buildRunId={buildRunId}
           instantFinishTick={instantFinishTick}
-          onSetPiece={handleSetPiece}
-          onLandAllPieces={handleLandAllPieces}
+          onRevealFrame={handleRevealFrame}
+          onResetFrames={handleResetFrames}
+          onRevealAllFrames={handleRevealAllFrames}
           onSetToolbarVisible={setToolbarVisible}
-          onSetHeroTyping={handleSetHeroTyping}
+          onTypePatch={handleTypePatch}
+          onResetTyped={handleResetTyped}
+          onSetSelectionFlash={setHeroSelectionFlash}
+          onSetPenDrawn={setHeroPenDrawn}
+          onSetLeetcodeCount={setLeetcodeSolvedDisplay}
           onHighlightTarget={setActiveHighlight}
-          chatOpen={chatOpen}
-          onCloseChat={() => setChatOpen(false)}
           onPointerCoords={setCoords}
         />
 
@@ -192,8 +199,8 @@ export function PortfolioShell() {
           onToggleCursors={handleToggleCursors}
           onReplayBuild={handleReplayBuild}
           onInstantFinish={handleInstantFinish}
-          chatOpen={chatOpen}
-          onToggleChat={() => setChatOpen((prev) => !prev)}
+          chatOpen={false}
+          onToggleChat={() => {}}
         />
 
         <main className="mx-auto mt-5 sm:mt-8 flex w-full max-w-6xl flex-1 flex-col gap-8 sm:gap-12 px-3 sm:px-6 lg:pl-10">

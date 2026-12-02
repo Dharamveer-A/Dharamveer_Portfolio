@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowDownRight, Check, Code2, Copy, MapPin } from "lucide-react";
 import { dharamveerData } from "@/data/portfolio";
 import { CanvasFrame, CornerHandles } from "./CanvasFrame";
-import { useSwarm } from "./SwarmContext";
+import { TypedText, useSwarm } from "./SwarmContext";
 import { GitHubIcon, LinkedInIcon } from "./SocialIcons";
 
 export function HeroSection() {
@@ -14,12 +14,8 @@ export function HeroSection() {
   const [canDragCards, setCanDragCards] = useState(false);
   const playgroundRef = useRef<HTMLDivElement | null>(null);
   const {
-    pieces,
+    revealedFrames,
     cursorsEnabled,
-    typedHeroName,
-    typedHeroRole,
-    nameCaretOn,
-    roleCaretOn,
     heroSelectionFlash,
     heroPenDrawn,
   } = useSwarm();
@@ -34,11 +30,6 @@ export function HeroSection() {
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  const displayName = cursorsEnabled ? typedHeroName : profile.name;
-  const displayRole = cursorsEnabled
-    ? typedHeroRole
-    : "Aspiring AI/ML Engineer · Computer Vision, NLP & Systems Builder";
-
   const handleCopyEmail = async () => {
     try {
       await navigator.clipboard.writeText(profile.email);
@@ -52,56 +43,41 @@ export function HeroSection() {
   return (
     <CanvasFrame
       id="hero"
-      framePiece="heroFrame"
       label="Frame 01 / Introduction"
       dimensions="1152 × auto"
     >
       <div className="grid gap-6 p-4 sm:gap-8 sm:p-8 lg:grid-cols-12 lg:gap-10 lg:p-10">
-        {/* Left Column: Dragged from Left Corners */}
+        {/* Left Column */}
         <div className="flex flex-col justify-between min-w-0 lg:col-span-7">
           <div>
-            {/* Top-Left Corner Drag: Availability Badge */}
-            <div data-cursor-target="hero-badge">
+            {/* Availability Badge */}
+            <div data-drag-slot="heroBadge">
               <div
-                data-piece={pieces.heroBadge}
-                style={
-                  {
-                    "--dx": "-460px",
-                    "--dy": "-220px",
-                    "--rot": "-11deg",
-                  } as React.CSSProperties
-                }
-                className="drag-piece mb-4 sm:mb-5 inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.12)]"
+                data-drag-el="heroBadge"
+                data-built="false"
+                className="mb-4 sm:mb-5 inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.12)]"
               >
                 <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 animate-pulse" />
                 <span className="leading-snug">{profile.availability}</span>
               </div>
             </div>
 
-            {/* Top-Left Corner Drag: Headline + Pen Underline */}
-            <div data-cursor-target="hero-title" className="relative">
-              <div
-                data-piece={pieces.heroTitle}
-                style={
-                  {
-                    "--dx": "-500px",
-                    "--dy": "-170px",
-                    "--rot": "-7deg",
-                  } as React.CSSProperties
-                }
-                className="drag-piece"
-              >
-                <p className="mb-1.5 font-mono text-[11px] sm:text-xs uppercase tracking-wider text-sky-400">
-                  {profile.college} · {profile.rollId}
+            {/* Typed Headline + Pen Underline */}
+            <div data-drag-slot="heroTitle" className="relative">
+              <div data-drag-el="heroTitle" data-built="false">
+                <p className="mb-1.5 min-h-[1.3em] font-mono text-[11px] sm:text-xs uppercase tracking-wider text-sky-400">
+                  <TypedText
+                    id="hero-college"
+                    text={`${profile.college} · ${profile.rollId}`}
+                  />
                 </p>
 
-                <h1 className="min-h-[1.15em] text-3xl font-bold tracking-[-0.03em] text-white sm:text-5xl">
-                  <span>{displayName}</span>
-                  {nameCaretOn && <span className="swarm-caret" />}
+                <h1 className="min-h-[1.18em] text-3xl font-bold tracking-[-0.03em] text-white sm:text-5xl">
+                  <TypedText id="hero-name" text={profile.name} />
                 </h1>
 
                 <svg
-                  data-cursor-target="hero-pen"
+                  data-drag-slot="hero-pen"
                   className="mt-1.5 h-3 w-44 sm:w-52 overflow-visible"
                   viewBox="0 0 210 12"
                   fill="none"
@@ -121,35 +97,19 @@ export function HeroSection() {
               </div>
             </div>
 
-            {/* Bottom-Left Corner Drag: Role & Summary */}
-            <div data-cursor-target="hero-summary">
-              <div
-                data-piece={pieces.heroSummary}
-                style={
-                  {
-                    "--dx": "-520px",
-                    "--dy": "210px",
-                    "--rot": "6deg",
-                  } as React.CSSProperties
-                }
-                className="drag-piece"
-              >
-                <p
-                  data-cursor-target="hero-role"
-                  className="mt-3 min-h-[3.2em] sm:min-h-[2.2em] text-base font-medium text-slate-100 sm:text-lg"
-                >
-                  <span
-                    className={`rounded px-0.5 transition-colors duration-200 ${
-                      heroSelectionFlash ? "bg-sky-400/25" : "bg-transparent"
-                    }`}
-                  >
-                    {displayRole}
-                  </span>
-                  {roleCaretOn && <span className="swarm-caret" />}
+            {/* Typed Role & Typed Summary */}
+            <div data-drag-slot="heroSummary">
+              <div data-drag-el="heroSummary" data-built="false">
+                <p className="mt-3 min-h-[3.2em] sm:min-h-[2.2em] text-base font-medium text-slate-100 sm:text-lg">
+                  <TypedText
+                    id="hero-role"
+                    text="Aspiring AI/ML Engineer · Computer Vision, NLP & Systems Builder"
+                    highlight={heroSelectionFlash}
+                  />
                 </p>
 
-                <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-400 sm:text-base">
-                  {profile.summary}
+                <p className="mt-2 min-h-[4.5em] max-w-xl text-sm leading-relaxed text-slate-400 sm:text-base">
+                  <TypedText id="hero-bio" text={profile.summary} />
                 </p>
 
                 <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-xs text-slate-400">
@@ -164,18 +124,12 @@ export function HeroSection() {
             </div>
           </div>
 
-          {/* Bottom-Left Corner Drag: CTAs & Social Links */}
-          <div data-cursor-target="hero-cta" className="mt-7 sm:mt-8">
+          {/* CTAs & Links */}
+          <div data-drag-slot="heroCta" className="mt-7 sm:mt-8">
             <div
-              data-piece={pieces.heroCta}
-              style={
-                {
-                  "--dx": "-470px",
-                  "--dy": "260px",
-                  "--rot": "-8deg",
-                } as React.CSSProperties
-              }
-              className="drag-piece flex flex-wrap items-center gap-2.5"
+              data-drag-el="heroCta"
+              data-built="false"
+              className="flex flex-wrap items-center gap-2.5"
             >
               <a
                 href="#projects"
@@ -240,33 +194,24 @@ export function HeroSection() {
           </div>
         </div>
 
-        {/* Right Column: Dragged from Right & Bottom Corners */}
+        {/* Right Column */}
         <div
           ref={playgroundRef}
           data-no-ping
           className={`relative flex flex-col justify-between gap-4 rounded-2xl p-3 sm:p-5 min-w-0 lg:col-span-5 transition-all duration-500 ${
-            pieces.heroFrame === "landed"
+            revealedFrames.hero
               ? "artboard-dark-micro-grid border border-dashed border-white/10 bg-[#0A0D13]/80"
               : "border border-transparent bg-transparent"
           }`}
         >
-          {/* Top-Right Corner Drag: Portrait Card */}
-          <div data-cursor-target="hero-photo" className="relative">
+          {/* Portrait Card */}
+          <div data-drag-slot="heroPhoto" className="relative">
             <div
-              data-piece={pieces.heroPhoto}
-              style={
-                {
-                  "--dx": "520px",
-                  "--dy": "-240px",
-                  "--rot": "12deg",
-                } as React.CSSProperties
-              }
-              className="drag-piece group/card relative overflow-hidden rounded-xl border border-white/10 bg-[#131822] p-2.5 shadow-xl hover:border-sky-400/50"
+              data-drag-el="heroPhoto"
+              data-built="false"
+              className="group/card relative overflow-hidden rounded-xl border border-white/10 bg-[#131822] p-2.5 shadow-xl hover:border-sky-400/50"
             >
-              <CornerHandles
-                visible={pieces.heroPhoto === "staged"}
-                color="#F472B6"
-              />
+              <CornerHandles color="#F472B6" />
               <div className="mb-2 flex items-center justify-between px-1 font-mono text-[11px] text-slate-400">
                 <span>Dharamveer_A.png</span>
                 <span className="text-sky-400">KPRIET · CSE</span>
@@ -302,29 +247,20 @@ export function HeroSection() {
             </div>
           </div>
 
-          {/* Bottom-Right Corner Drag: Spec Card */}
-          <div data-cursor-target="hero-spec" className="relative">
+          {/* Spec Card */}
+          <div data-drag-slot="heroSpec" className="relative">
             <motion.div
-              drag={canDragCards && pieces.heroSpec === "landed"}
+              drag={canDragCards && revealedFrames.hero}
               dragConstraints={playgroundRef}
               dragElastic={0.12}
               whileDrag={{ scale: 1.02, zIndex: 30 }}
-              data-piece={pieces.heroSpec}
-              style={
-                {
-                  "--dx": "510px",
-                  "--dy": "220px",
-                  "--rot": "-9deg",
-                } as React.CSSProperties
-              }
-              className={`drag-piece group/card relative rounded-xl border border-white/10 bg-[#131822] p-3.5 shadow-xl hover:border-sky-400/50 ${
+              data-drag-el="heroSpec"
+              data-built="false"
+              className={`group/card relative rounded-xl border border-white/10 bg-[#131822] p-3.5 shadow-xl hover:border-sky-400/50 ${
                 canDragCards ? "cursor-grab active:cursor-grabbing" : ""
               }`}
             >
-              <CornerHandles
-                visible={pieces.heroSpec === "staged"}
-                color="#FBBF24"
-              />
+              <CornerHandles color="#FBBF24" />
               <div className="mb-2 flex items-center justify-between border-b border-white/[0.07] pb-1.5">
                 <div className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-rose-400/90" />
@@ -348,32 +284,26 @@ export function HeroSection() {
             </motion.div>
           </div>
 
-          {/* Bottom-Left & Bottom-Right Sticky Notes */}
+          {/* Sticky Notes */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {stickyNotes.map((note, idx) => {
-              const pieceId = idx === 0 ? "heroNote1" : "heroNote2";
-              const targetAttr = idx === 0 ? "hero-note-1" : "hero-note-2";
-              const dx = idx === 0 ? "-440px" : "480px";
+              const dragId = idx === 0 ? "heroNote1" : "heroNote2";
 
               return (
-                <div key={note.id} data-cursor-target={targetAttr}>
+                <div key={note.id} data-drag-slot={dragId}>
                   <motion.div
-                    drag={canDragCards && pieces[pieceId] === "landed"}
+                    drag={canDragCards && revealedFrames.hero}
                     dragConstraints={playgroundRef}
                     dragElastic={0.14}
                     whileHover={canDragCards ? { scale: 1.03 } : undefined}
                     whileDrag={{ scale: 1.06, zIndex: 30 }}
-                    data-piece={pieces[pieceId]}
-                    style={
-                      {
-                        backgroundColor: note.bg,
-                        borderColor: note.border,
-                        "--dx": dx,
-                        "--dy": "280px",
-                        "--rot": idx === 0 ? "-12deg" : "11deg",
-                      } as React.CSSProperties
-                    }
-                    className={`drag-piece rounded-xl border p-3 text-xs text-slate-100 shadow-lg backdrop-blur-sm ${
+                    data-drag-el={dragId}
+                    data-built="false"
+                    style={{
+                      backgroundColor: note.bg,
+                      borderColor: note.border,
+                    }}
+                    className={`rounded-xl border p-3 text-xs text-slate-100 shadow-lg backdrop-blur-sm ${
                       canDragCards ? "cursor-grab active:cursor-grabbing" : ""
                     }`}
                   >

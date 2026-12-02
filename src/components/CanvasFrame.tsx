@@ -1,11 +1,10 @@
 "use client";
 
 import React from "react";
-import { useSwarm, type PieceId, type SectionId } from "./SwarmContext";
+import { useSwarm, type SectionId } from "./SwarmContext";
 
 interface CanvasFrameProps {
   id: SectionId;
-  framePiece: PieceId;
   label: string;
   dimensions?: string;
   className?: string;
@@ -14,14 +13,13 @@ interface CanvasFrameProps {
 
 export function CanvasFrame({
   id,
-  framePiece,
   label,
   dimensions,
   className = "",
   children,
 }: CanvasFrameProps) {
-  const { pieces, activeHighlight } = useSwarm();
-  const chromeVisible = pieces[framePiece] === "landed";
+  const { revealedFrames, activeHighlight } = useSwarm();
+  const chromeVisible = revealedFrames[id];
   const isSelected = activeHighlight?.targetId === `${id}-frame`;
   const accent = activeHighlight?.color ?? "#38BDF8";
 
