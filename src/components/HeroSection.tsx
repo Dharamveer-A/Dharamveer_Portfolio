@@ -270,7 +270,7 @@ export function HeroSection() {
               <div className="relative flex items-center gap-4 rounded-lg bg-[#F5F7FA] p-3">
                 <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs sm:h-28 sm:w-28">
                   <Image
-                    src="/dharamveer.png"
+                    src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/dharamveer.png`}
                     alt="Dharamveer A portrait"
                     fill
                     sizes="112px"
