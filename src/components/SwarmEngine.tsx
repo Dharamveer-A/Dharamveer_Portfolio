@@ -5,13 +5,12 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { dharamveerData } from "@/data/portfolio";
 import type { CursorHighlightEvent, SectionId } from "./SwarmContext";
 
-type CursorTool = "arrow" | "grab" | "cross" | "ibeam" | "pen";
+type CursorTool = "arrow" | "ibeam";
 type BinPhase = "hidden" | "open" | "swallowing" | "closing";
 
 interface CursorDomPose {
   x: number;
   y: number;
-  rotate: number;
   scale: number;
   opacity: number;
   tool: CursorTool;
@@ -56,13 +55,16 @@ interface SwarmEngineProps {
 
 const SOLO_ORIGIN = { id: "origin", color: "#38BDF8" };
 
+const ARROW_SWARM = [
+  ...dharamveerData.swarmAgents.map((a) => ({ id: a.id, color: a.color })),
+  { id: "zoe", color: "#F97316" },
+  { id: "kai", color: "#2DD4BF" },
+];
+
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const clamp = (v: number, min: number, max: number) =>
   Math.max(min, Math.min(max, v));
 
-/**
- * Catmull-Rom spline evaluator across arbitrary points for organic curved paths.
- */
 function evalCatmullRom(
   pts: Array<{ x: number; y: number }>,
   t: number
@@ -96,8 +98,12 @@ function evalCatmullRom(
   return { x, y };
 }
 
-function easeOutQuart(t: number): number {
-  return 1 - Math.pow(1 - t, 4);
+function easeInOutQuad(t: number): number {
+  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+}
+
+function easeOutCubic(t: number): number {
+  return 1 - Math.pow(1 - t, 3);
 }
 
 export function SwarmEngine({
@@ -123,18 +129,14 @@ export function SwarmEngine({
   const [binPhase, setBinPhase] = useState<BinPhase>("hidden");
   const [binPulseTick, setBinPulseTick] = useState(0);
 
-  // Direct DOM refs for 60/120fps rAF cursor updates without React re-renders
   const cursorRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const cursorPoses = useRef<Record<string, CursorDomPose>>({});
-  const tetherSvgRef = useRef<SVGSVGElement | null>(null);
   const tetherLines = useRef<Record<string, SVGLineElement | null>>({});
   const binRef = useRef<HTMLDivElement | null>(null);
   const seqRef = useRef(1);
   const activeRafs = useRef<Set<number>>(new Set());
   const builtSections = useRef<Set<SectionId>>(new Set());
-  const cursorToolEls = useRef<Record<string, Record<CursorTool, SVGElement | null>>>({});
 
-  // Sync mouse coordinates for footer HUD
   useEffect(() => {
     const handleMove = (e: MouseEvent) => {
       onPointerCoords({ x: Math.round(e.clientX), y: Math.round(e.clientY) });
@@ -147,7 +149,6 @@ export function SwarmEngine({
     const cur = cursorPoses.current[id] ?? {
       x: 500,
       y: 300,
-      rotate: 0,
       scale: 1,
       opacity: 0,
       tool: "arrow",
@@ -159,31 +160,18 @@ export function SwarmEngine({
     const el = cursorRefs.current[id];
     if (!el) return;
     el.style.opacity = next.visible ? String(next.opacity) : "0";
+    // Upright real pointer arrow (NO cartoon rotation/flipping!)
     el.style.transform = `translate3d(${Math.round(next.x)}px, ${Math.round(
       next.y
-    )}px, 0) rotate(${next.rotate.toFixed(1)}deg) scale(${next.scale.toFixed(
-      2
-    )})`;
-
-    if (pose.tool && cursorToolEls.current[id]) {
-      const tools = cursorToolEls.current[id];
-      (["arrow", "grab", "cross", "ibeam", "pen"] as CursorTool[]).forEach(
-        (t) => {
-          const svg = tools[t];
-          if (svg) svg.style.display = t === next.tool ? "block" : "none";
-        }
-      );
-    }
+    )}px, 0) scale(${next.scale.toFixed(2)})`;
   };
 
   const hideAllCursorsDom = () => {
-    [SOLO_ORIGIN.id, ...dharamveerData.swarmAgents.map((a) => a.id)].forEach(
-      (id) => {
-        applyCursorDom(id, { visible: false, opacity: 0, scale: 0.2, rotate: 0 });
-        const line = tetherLines.current[id];
-        if (line) line.setAttribute("opacity", "0");
-      }
-    );
+    [SOLO_ORIGIN.id, ...ARROW_SWARM.map((a) => a.id)].forEach((id) => {
+      applyCursorDom(id, { visible: false, opacity: 0, scale: 0.25 });
+      const line = tetherLines.current[id];
+      if (line) line.setAttribute("opacity", "0");
+    });
   };
 
   const resetAllDomDragEls = (built: boolean) => {
@@ -205,10 +193,10 @@ export function SwarmEngine({
 
   const spawnRipple = (x: number, y: number, color: string, large = false) => {
     const id = seqRef.current++;
-    setRipples((prev) => [...prev.slice(-10), { id, x, y, color, large }]);
+    setRipples((prev) => [...prev.slice(-12), { id, x, y, color, large }]);
     window.setTimeout(() => {
       setRipples((prev) => prev.filter((item) => item.id !== id));
-    }, 950);
+    }, 900);
   };
 
   const spawnGuideForEl = (
@@ -220,6 +208,7 @@ export function SwarmEngine({
     if (!root || !el) return;
     const rr = root.getBoundingClientRect();
     const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return;
     const id = seqRef.current++;
     setGuides((prev) => [
       ...prev.slice(-6),
@@ -249,6 +238,7 @@ export function SwarmEngine({
     if (!el) return null;
     const rr = root.getBoundingClientRect();
     const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return null;
     return {
       x: Math.round(r.left - rr.left + r.width * rx),
       y: Math.round(r.top - rr.top + r.height * ry),
@@ -278,7 +268,7 @@ export function SwarmEngine({
     };
   };
 
-  // Instant Finish / Reduced Motion / Animations Off handler
+  // Instant Finish / Reduced Motion / Animations Off
   useEffect(() => {
     if (prefersReducedMotion || !cursorsEnabled || instantFinishTick > 0) {
       cancelAllRafs();
@@ -302,7 +292,6 @@ export function SwarmEngine({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instantFinishTick, prefersReducedMotion, cursorsEnabled]);
 
-  // Main Self-Building Engine
   useEffect(() => {
     if (!cursorsEnabled || prefersReducedMotion) return;
 
@@ -314,25 +303,21 @@ export function SwarmEngine({
       timers.push(id);
     };
 
-    // Animate a cursor point-to-point with optional clumsy detour curve
-    const animateCursorPath = (
+    // Animate an upright pointer arrow across sharp up-down / cross-diagonal paths
+    const animateArrowPath = (
       agentId: string,
       pts: Array<{ x: number; y: number }>,
       durationMs: number,
       opts?: {
-        tool?: CursorTool;
         fromScale?: number;
         toScale?: number;
         fromOpacity?: number;
         toOpacity?: number;
-        spinDeg?: number;
-        wobbleAmp?: number;
         trailColor?: string;
         onDone?: () => void;
       }
     ) => {
       const startTime = performance.now();
-      const wobble = opts?.wobbleAmp ?? 14;
       const fromScale = opts?.fromScale ?? 1;
       const toScale = opts?.toScale ?? 1;
       const fromOp = opts?.fromOpacity ?? 1;
@@ -341,21 +326,14 @@ export function SwarmEngine({
       const originPt = pts[0];
       const endPt = pts[pts.length - 1];
 
-      if (opts?.tool) applyCursorDom(agentId, { tool: opts.tool });
-
       const tick = (now: number) => {
         const rawT = clamp((now - startTime) / durationMs, 0, 1);
-        const t = easeOutQuart(rawT);
+        const t = easeOutCubic(rawT);
         const pos = evalCatmullRom(pts, t);
-        const rot =
-          opts?.spinDeg !== undefined
-            ? opts.spinDeg * rawT
-            : Math.sin(rawT * Math.PI * 3.5) * wobble * (1 - rawT);
 
         applyCursorDom(agentId, {
           x: pos.x,
           y: pos.y,
-          rotate: rot,
           scale: fromScale + (toScale - fromScale) * t,
           opacity: fromOp + (toOp - fromOp) * t,
           visible: true,
@@ -364,10 +342,10 @@ export function SwarmEngine({
         if (line && opts?.trailColor) {
           line.setAttribute("x1", String(Math.round(originPt.x)));
           line.setAttribute("y1", String(Math.round(originPt.y)));
-          line.setAttribute("x2", String(Math.round(pos.x + 8)));
-          line.setAttribute("y2", String(Math.round(pos.y + 8)));
+          line.setAttribute("x2", String(Math.round(pos.x + 5)));
+          line.setAttribute("y2", String(Math.round(pos.y + 5)));
           line.setAttribute("stroke", opts.trailColor);
-          line.setAttribute("opacity", String((1 - rawT) * 0.55));
+          line.setAttribute("opacity", String((1 - rawT) * 0.45));
         }
 
         if (rawT < 1) {
@@ -378,7 +356,6 @@ export function SwarmEngine({
           applyCursorDom(agentId, {
             x: endPt.x,
             y: endPt.y,
-            rotate: 0,
             scale: toScale,
             opacity: toOp,
           });
@@ -391,22 +368,26 @@ export function SwarmEngine({
     };
 
     /**
-     * Drags ANY element [data-drag-el] from FAR OFF THE LEFT OR RIGHT DISPLAY
-     * along a unique random meandering spline path, scaling speed gently with distance!
+     * Drags ANY element [data-drag-el] from FAR OFF the left/right display along
+     * an aggressive up-down + cross-diagonal path with an upright pointer arrow.
      */
-    const dragFromOtherDisplay = (
+    const dragCrossAndUpDown = (
       agentId: string,
       dragId: string,
       side: "left" | "right",
       color: string,
-      opts?: { showGuide?: boolean; onLanded?: () => void }
+      opts?: {
+        isNavbar?: boolean;
+        showGuide?: boolean;
+        onLanded?: () => void;
+      }
     ) => {
       const root = rootRef.current;
       if (!root) return;
       const dragEl = root.querySelector<HTMLElement>(
         `[data-drag-el="${dragId}"]`
       );
-      const slot = measureSlot(dragId, side === "left" ? 0.72 : 0.28, 0.25);
+      const slot = measureSlot(dragId, side === "left" ? 0.72 : 0.28, 0.3);
 
       if (!dragEl || !slot) {
         dragEl?.setAttribute("data-built", "true");
@@ -418,101 +399,88 @@ export function SwarmEngine({
         typeof window !== "undefined" ? window.innerWidth : root.clientWidth;
       const isNarrow = vw < 768;
 
-      // Off-monitor starting position ("from another display" on left or right)
       const offX = Math.round(
-        vw * (isNarrow ? 0.92 : 0.95) + rand(isNarrow ? 60 : 180, isNarrow ? 150 : 420)
+        vw * (isNarrow ? 0.92 : 0.98) +
+          rand(isNarrow ? 50 : 180, isNarrow ? 130 : 420)
       );
       const startOffsetX = side === "left" ? -offX : offX;
-      const startOffsetY = Math.round(
-        rand(isNarrow ? -160 : -320, isNarrow ? 180 : 340)
-      );
+      const upOrDown = Math.random() > 0.5 ? 1 : -1;
+      const startOffsetY = opts?.isNavbar
+        ? Math.round(rand(70, 210))
+        : Math.round(upOrDown * rand(isNarrow ? 120 : 210, isNarrow ? 220 : 380));
 
-      // Build random meandering intermediate spline points (never a direct straight line!)
-      const sign1 = Math.random() > 0.5 ? 1 : -1;
-      const sign2 = -sign1;
-      const swingY = isNarrow ? 110 : 230;
-      const swingX = isNarrow ? 60 : 150;
+      // Sharp UP-DOWN + CROSS-DIAGONAL path (high -> low -> cross high -> cross target)
+      const vAmp = opts?.isNavbar
+        ? rand(70, 140)
+        : rand(isNarrow ? 130 : 230, isNarrow ? 220 : 390);
+      const hCross = isNarrow ? 70 : 180;
 
       const relPts = [
         { x: startOffsetX, y: startOffsetY },
         {
-          x: startOffsetX * 0.68 + rand(-swingX, swingX),
-          y: startOffsetY * 0.45 + sign1 * rand(swingY * 0.5, swingY),
+          x: startOffsetX * 0.68 + rand(-hCross, hCross),
+          y: -upOrDown * vAmp,
         },
         {
-          x: startOffsetX * 0.3 + rand(-swingX * 0.8, swingX * 0.8),
-          y: sign2 * rand(swingY * 0.45, swingY * 0.95),
+          x: startOffsetX * 0.34 - (side === "left" ? -1 : 1) * rand(40, hCross),
+          y: upOrDown * vAmp * 0.85,
         },
-        // Clumsy slight overshoot right before snapping home!
         {
-          x: (side === "left" ? 1 : -1) * rand(18, 42),
-          y: rand(-26, 26),
+          x: (side === "left" ? 1 : -1) * rand(40, 130),
+          y: -upOrDown * vAmp * 0.45,
         },
         { x: 0, y: 0 },
       ];
 
-      // Distance-scaled speed: longer off-monitor drags travel brisker (not sluggish, not frantic)
+      // Distance-scaled speed: longer cross-display drags travel brisker
       const dist = Math.hypot(startOffsetX, startOffsetY);
       const durationMs = Math.round(
-        clamp(640 + Math.pow(dist, 0.68) * 4.1, 860, 1480)
+        clamp(620 + Math.pow(dist, 0.67) * 4.0, 820, 1420)
       );
 
-      const initialRot = (side === "left" ? -1 : 1) * rand(7, 15);
       const line = tetherLines.current[agentId];
 
-      // Initialize staged card far off-display & put cursor on its leading edge
       dragEl.setAttribute("data-built", "true");
       dragEl.setAttribute("data-dragging", "true");
       dragEl.style.opacity = "1";
-      dragEl.style.transform = `translate3d(${startOffsetX}px, ${startOffsetY}px, 0) rotate(${initialRot}deg) scale(0.86)`;
+      dragEl.style.transform = `translate3d(${startOffsetX}px, ${startOffsetY}px, 0) scale(0.92)`;
 
       applyCursorDom(agentId, {
         x: slot.x + startOffsetX,
         y: slot.y + startOffsetY,
-        rotate: initialRot * 1.4,
         scale: 1,
         opacity: 1,
-        tool: "grab",
         visible: true,
       });
 
       const startTime = performance.now();
       const tick = (now: number) => {
         const rawT = clamp((now - startTime) / durationMs, 0, 1);
-        const t = easeOutQuart(rawT);
+        const t = easeInOutQuad(rawT);
         const rel = evalCatmullRom(relPts, t);
-
-        // Decaying clumsy wobble during drag
-        const wobbleDeg =
-          initialRot * (1 - t) +
-          Math.sin(rawT * Math.PI * 3) * 6.5 * (1 - rawT);
-        const scale = 0.86 + 0.14 * t;
+        const scale = 0.92 + 0.08 * t;
 
         dragEl.style.transform = `translate3d(${rel.x.toFixed(
           1
-        )}px, ${rel.y.toFixed(1)}px, 0) rotate(${wobbleDeg.toFixed(
-          2
-        )}deg) scale(${scale.toFixed(3)})`;
+        )}px, ${rel.y.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
 
         const cursorX = slot.x + rel.x;
         const cursorY = slot.y + rel.y;
         applyCursorDom(agentId, {
           x: cursorX,
           y: cursorY,
-          rotate: wobbleDeg * 1.35,
           scale: 1,
           opacity: 1,
-          tool: "grab",
           visible: true,
         });
 
         if (line) {
           line.setAttribute("x1", String(Math.round(slot.x)));
           line.setAttribute("y1", String(Math.round(slot.y)));
-          line.setAttribute("x2", String(Math.round(cursorX + 8)));
-          line.setAttribute("y2", String(Math.round(cursorY + 8)));
+          line.setAttribute("x2", String(Math.round(cursorX + 5)));
+          line.setAttribute("y2", String(Math.round(cursorY + 5)));
           line.setAttribute("stroke", color);
-          line.setAttribute("opacity", String((1 - rawT) * 0.45));
+          line.setAttribute("opacity", String((1 - rawT) * 0.42));
         }
 
         if (rawT < 1) {
@@ -522,12 +490,7 @@ export function SwarmEngine({
           if (line) line.setAttribute("opacity", "0");
           dragEl.style.transform = "";
           dragEl.removeAttribute("data-dragging");
-          applyCursorDom(agentId, {
-            x: slot.x,
-            y: slot.y,
-            rotate: 0,
-            tool: "arrow",
-          });
+          applyCursorDom(agentId, { x: slot.x, y: slot.y });
           spawnRipple(slot.x, slot.y, color, false);
           if (opts?.showGuide) spawnGuideForEl(slot.el, color, true);
           opts?.onLanded?.();
@@ -538,7 +501,6 @@ export function SwarmEngine({
       activeRafs.current.add(rafId);
     };
 
-    // Typing helper: moves cursor to slot (optional) and types character-by-character
     const runTyping = (
       id: string,
       fullText: string,
@@ -562,37 +524,40 @@ export function SwarmEngine({
       after(charDelayMs, step);
     };
 
-    // Clumsy scramble into Dark Recycle Bin -> Bin disappears!
-    const sendCursorsToRecycleBin = (agentIds: string[], startDelayMs: number) => {
+    // All arrows cross up/down diagonally into Recycle Bin -> Bin disappears!
+    const sendArrowsToBin = (agentIds: string[], startDelayMs: number) => {
       after(startDelayMs, () => setBinPhase("open"));
 
-      after(startDelayMs + 240, () => {
+      after(startDelayMs + 220, () => {
         setBinPhase("swallowing");
         const binPt = measureRecycleBin();
 
         agentIds.forEach((id, idx) => {
           const cur = cursorPoses.current[id];
           if (!cur?.visible) return;
-          const detourX =
-            binPt.x + (idx % 2 === 0 ? -1 : 1) * rand(38, 88);
-          const detourY = binPt.y - rand(45, 95);
 
-          after(idx * 45, () => {
-            animateCursorPath(
+          // Sharp up-down & cross-diagonal swoop into the Recycle Bin (no spinning!)
+          const crossMidX =
+            binPt.x + (idx % 2 === 0 ? -180 : -70) - (idx % 3) * 45;
+          const crossMidY = binPt.y - 140 - (idx % 3) * 55;
+          const crossBounceX = binPt.x + (idx % 2 === 0 ? 45 : -65);
+          const crossBounceY = binPt.y - 55;
+
+          after(idx * 30, () => {
+            animateArrowPath(
               id,
               [
                 { x: cur.x, y: cur.y },
-                { x: detourX, y: detourY },
+                { x: crossMidX, y: crossMidY },
+                { x: crossBounceX, y: crossBounceY },
                 { x: binPt.x, y: binPt.y },
               ],
-              460,
+              480,
               {
-                tool: "arrow",
                 fromScale: 1,
                 toScale: 0.12,
                 fromOpacity: 1,
                 toOpacity: 0,
-                spinDeg: idx % 2 === 0 ? 220 : -220,
                 onDone: () => {
                   setBinPulseTick((t) => t + 1);
                   applyCursorDom(id, { visible: false, opacity: 0 });
@@ -603,19 +568,19 @@ export function SwarmEngine({
         });
       });
 
-      const swallowEnd = startDelayMs + 240 + agentIds.length * 45 + 540;
+      const swallowEnd = startDelayMs + 220 + agentIds.length * 30 + 540;
       after(swallowEnd, () => {
         setBinPhase("closing");
         hideAllCursorsDom();
       });
 
-      after(swallowEnd + 420, () => {
+      after(swallowEnd + 400, () => {
         setBinPhase("hidden");
       });
     };
 
-    // Reset all elements completely blank at run start
-    after(15, () => {
+    // STAGE 0: ENTIRE PAGE BLANK -> 1 SINGLE ARROW ENTERS CENTER -> ALL ARROWS BORN AT ONCE FROM SAME CENTER!
+    after(20, () => {
       setBinPhase("hidden");
       onResetFrames();
       onResetTyped();
@@ -629,160 +594,165 @@ export function SwarmEngine({
       const rootW = rootRef.current?.clientWidth ?? 1200;
       const cx = Math.round(rootW / 2);
       const cy = Math.round(
-        typeof window !== "undefined" ? window.innerHeight * 0.43 : 340
+        typeof window !== "undefined" ? window.innerHeight * 0.44 : 340
       );
 
-      // Solo cursor clumsily enters center from bottom-left
-      animateCursorPath(
+      // 1 single arrow sweeps up & down diagonally to dead center (cx, cy)
+      animateArrowPath(
         SOLO_ORIGIN.id,
         [
-          { x: cx - 220, y: cy + 200 },
-          { x: cx - 60, y: cy - 50 },
-          { x: cx + 38, y: cy + 26 },
+          { x: cx - 260, y: cy + 200 },
+          { x: cx - 80, y: cy - 110 },
+          { x: cx + 70, y: cy + 70 },
           { x: cx, y: cy },
         ],
-        680,
+        640,
         {
-          tool: "arrow",
-          wobbleAmp: 20,
           onDone: () => {
-            // ALL 8 CURSORS EMERGE FROM ONE POINT (cx, cy)!
-            spawnRipple(cx, cy, "#38BDF8", true);
-            spawnRipple(cx, cy, "#F472B6", true);
+            // Pause briefly at exact center, then ALL 10 ARROWS BORN SIMULTANEOUSLY AT (cx, cy)!
+            after(140, () => {
+              spawnRipple(cx, cy, "#38BDF8", true);
+              spawnRipple(cx, cy, "#F472B6", true);
+              applyCursorDom(SOLO_ORIGIN.id, { visible: false, opacity: 0 });
 
-            const vw =
-              typeof window !== "undefined" ? window.innerWidth : rootW;
-            const ring = vw < 768 ? 95 : 175;
+              const vw =
+                typeof window !== "undefined" ? window.innerWidth : rootW;
+              const ring = vw < 768 ? 110 : 210;
 
-            dharamveerData.swarmAgents.forEach((a, idx) => {
-              const angle =
-                (idx / dharamveerData.swarmAgents.length) * Math.PI * 2 +
-                (idx % 2 === 0 ? 0.2 : -0.2);
-              const tx = clamp(
-                Math.round(cx + Math.cos(angle) * ring),
-                20,
-                rootW - 32
-              );
-              const ty = Math.max(30, Math.round(cy + Math.sin(angle) * ring));
+              // Zero stagger: all 10 arrows born from the EXACT same center point at once!
+              ARROW_SWARM.forEach((a, idx) => {
+                const angle = (idx / ARROW_SWARM.length) * Math.PI * 2;
+                const tx = clamp(
+                  Math.round(cx + Math.cos(angle) * ring),
+                  18,
+                  rootW - 30
+                );
+                const ty = Math.max(24, Math.round(cy + Math.sin(angle) * ring));
 
-              after(idx * 25, () => {
-                animateCursorPath(
+                animateArrowPath(
                   a.id,
                   [
                     { x: cx, y: cy },
-                    {
-                      x: (cx + tx) / 2 + rand(-35, 35),
-                      y: (cy + ty) / 2 + rand(-35, 35),
-                    },
+                    { x: (cx + tx) / 2, y: (cy + ty) / 2 },
                     { x: tx, y: ty },
                   ],
-                  440,
+                  340,
                   {
-                    tool: a.tool,
                     fromScale: 0.2,
                     toScale: 1,
-                    wobbleAmp: 22,
                     trailColor: a.color,
                   }
                 );
               });
-            });
 
-            after(260, () => {
-              applyCursorDom(SOLO_ORIGIN.id, { visible: false, opacity: 0 });
-            });
+              // STAGE 3A (380ms after birth): Build NAVBAR + HERO simultaneously from left/right displays!
+              after(380, () => {
+                // Entire Navigation Bar built by arrows!
+                dragCrossAndUpDown("zoe", "navBrand", "left", "#F97316", {
+                  isNavbar: true,
+                });
+                dragCrossAndUpDown("kai", "navLinks", "right", "#2DD4BF", {
+                  isNavbar: true,
+                });
+                dragCrossAndUpDown("ken", "navActions", "right", "#FBBF24", {
+                  isNavbar: true,
+                  onLanded: () => onSetToolbarVisible(true),
+                });
 
-            // STAGE 3: HERO SELF-BUILD (EVERY PIECE FROM OFF-DISPLAY LEFT & RIGHT + TYPING)
-            after(480, () => {
-              dragFromOtherDisplay("ada", "heroBadge", "left", "#FB7185");
-              dragFromOtherDisplay("maya", "heroPhoto", "right", "#F472B6", {
-                showGuide: true,
-              });
-              dragFromOtherDisplay("linus", "heroTitle", "left", "#38BDF8", {
-                onLanded: () => {
-                  runTyping(
-                    "hero-college",
-                    `${dharamveerData.profile.college} · ${dharamveerData.profile.rollId}`,
-                    14,
-                    3
-                  );
-                  runTyping(
-                    "hero-name",
-                    dharamveerData.profile.name,
-                    48,
-                    1,
-                    () => {
-                      const penSlot = measureSlot("hero-pen", 0.94, 0.5);
-                      if (penSlot) {
-                        const cur = cursorPoses.current.grace ?? {
-                          x: cx,
-                          y: cy,
-                        };
-                        animateCursorPath(
-                          "grace",
-                          [
-                            { x: cur.x, y: cur.y },
-                            { x: penSlot.x, y: penSlot.y },
-                          ],
-                          420,
-                          { tool: "pen" }
-                        );
+                // Hero pieces from left & right off-display edges
+                dragCrossAndUpDown("ada", "heroBadge", "left", "#FB7185");
+                dragCrossAndUpDown("maya", "heroPhoto", "right", "#F472B6", {
+                  showGuide: true,
+                });
+                dragCrossAndUpDown("linus", "heroTitle", "left", "#38BDF8", {
+                  onLanded: () => {
+                    runTyping(
+                      "hero-college",
+                      `${dharamveerData.profile.college} · ${dharamveerData.profile.rollId}`,
+                      14,
+                      3
+                    );
+                    runTyping(
+                      "hero-name",
+                      dharamveerData.profile.name,
+                      44,
+                      1,
+                      () => {
+                        const penSlot = measureSlot("hero-pen", 0.94, 0.5);
+                        if (penSlot) {
+                          const cur = cursorPoses.current.grace ?? {
+                            x: cx,
+                            y: cy,
+                          };
+                          animateArrowPath(
+                            "grace",
+                            [
+                              { x: cur.x, y: cur.y },
+                              { x: penSlot.x, y: penSlot.y - 60 },
+                              { x: penSlot.x, y: penSlot.y },
+                            ],
+                            380
+                          );
+                        }
+                        onSetPenDrawn(true);
                       }
-                      onSetPenDrawn(true);
-                    }
-                  );
-                },
-              });
-            });
-
-            after(950, () => {
-              dragFromOtherDisplay("hedy", "heroSummary", "left", "#22D3EE", {
-                onLanded: () => {
-                  runTyping(
-                    "hero-role",
-                    "Aspiring AI/ML Engineer · Computer Vision, NLP & Systems Builder",
-                    18,
-                    2,
-                    () => {
-                      onSetSelectionFlash(true);
-                      after(550, () => onSetSelectionFlash(false));
-                    }
-                  );
-                  runTyping(
-                    "hero-bio",
-                    dharamveerData.profile.summary,
-                    10,
-                    5
-                  );
-                },
+                    );
+                  },
+                });
               });
 
-              dragFromOtherDisplay("ken", "heroSpec", "right", "#FBBF24", {
-                showGuide: true,
+              after(760, () => {
+                dragCrossAndUpDown("hedy", "heroSummary", "left", "#22D3EE", {
+                  onLanded: () => {
+                    runTyping(
+                      "hero-role",
+                      "Aspiring AI/ML Engineer · Computer Vision, NLP & Systems Builder",
+                      16,
+                      2,
+                      () => {
+                        onSetSelectionFlash(true);
+                        after(500, () => onSetSelectionFlash(false));
+                      }
+                    );
+                    runTyping(
+                      "hero-bio",
+                      dharamveerData.profile.summary,
+                      10,
+                      5
+                    );
+                  },
+                });
+
+                dragCrossAndUpDown("tim", "heroSpec", "right", "#818CF8", {
+                  showGuide: true,
+                });
               });
-            });
 
-            after(1420, () => {
-              dragFromOtherDisplay("ada", "heroCta", "left", "#FB7185");
-              dragFromOtherDisplay("alan", "heroNote1", "left", "#34D399");
-              dragFromOtherDisplay("tim", "heroNote2", "right", "#818CF8");
-            });
+              after(1120, () => {
+                dragCrossAndUpDown("alan", "heroNote1", "left", "#34D399");
+              });
 
-            after(3350, () => {
-              builtSections.current.add("hero");
-              onRevealFrame("hero");
-              onSetToolbarVisible(true);
-              sendCursorsToRecycleBin(
-                dharamveerData.swarmAgents.map((a) => a.id),
-                120
-              );
+              after(1520, () => {
+                dragCrossAndUpDown("kai", "heroCta", "left", "#2DD4BF");
+                dragCrossAndUpDown("zoe", "heroNote2", "right", "#F97316");
+              });
+
+              after(3150, () => {
+                builtSections.current.add("hero");
+                onRevealFrame("hero");
+                onSetToolbarVisible(true);
+                sendArrowsToBin(
+                  ARROW_SWARM.map((a) => a.id),
+                  140
+                );
+              });
             });
           },
         }
       );
     });
 
-    // SCROLL-TRIGGERED SELF-BUILDING FOR ALL LOWER SECTIONS
+    // SCROLL-TRIGGERED SELF-BUILDING FOR LOWER SECTIONS
     const root = rootRef.current;
     let observer: IntersectionObserver | null = null;
     if (root && typeof IntersectionObserver !== "undefined") {
@@ -796,16 +766,15 @@ export function SwarmEngine({
         const rr = root.getBoundingClientRect();
         const r = secEl?.getBoundingClientRect();
         const sx = r ? Math.round(r.left - rr.left + r.width * 0.5) : 500;
-        const sy = r ? Math.round(r.top - rr.top + Math.min(r.height * 0.35, 220)) : 800;
+        const sy = r
+          ? Math.round(r.top - rr.top + Math.min(r.height * 0.35, 220))
+          : 800;
 
-        // 1 cursor lands at section center -> bursts into workers -> drags everything from left & right displays!
         applyCursorDom(SOLO_ORIGIN.id, {
           x: sx,
           y: sy,
           scale: 1,
           opacity: 1,
-          rotate: 0,
-          tool: "arrow",
           visible: true,
         });
         spawnRipple(sx, sy, "#38BDF8", true);
@@ -818,37 +787,34 @@ export function SwarmEngine({
             color: string;
             showGuide?: boolean;
             onLanded?: () => void;
-          }>,
-          onAllStarted?: () => void
+          }>
         ) => {
+          // All worker arrows born simultaneously at section center (sx, sy)
           tasks.forEach((t) => {
             applyCursorDom(t.agent, {
               x: sx,
               y: sy,
               scale: 0.25,
               opacity: 0.95,
-              rotate: 0,
-              tool: "grab",
               visible: true,
             });
           });
 
-          after(120, () => {
+          after(110, () => {
             applyCursorDom(SOLO_ORIGIN.id, { visible: false, opacity: 0 });
             tasks.forEach((t, idx) => {
-              after(idx * 85, () => {
-                dragFromOtherDisplay(t.agent, t.dragId, t.side, t.color, {
+              after(idx * 70, () => {
+                dragCrossAndUpDown(t.agent, t.dragId, t.side, t.color, {
                   showGuide: t.showGuide,
                   onLanded: t.onLanded,
                 });
               });
             });
-            onAllStarted?.();
 
-            const finishDelay = tasks.length * 85 + 1650;
+            const finishDelay = tasks.length * 70 + 1550;
             after(finishDelay, () => {
               onRevealFrame(secId);
-              sendCursorsToRecycleBin(
+              sendArrowsToBin(
                 tasks.map((t) => t.agent),
                 80
               );
@@ -970,13 +936,12 @@ export function SwarmEngine({
               showGuide: true,
               onLanded: () => {
                 runTyping("skill-lc-title", "LeetCode DSA Progress", 18, 2);
-                // Animate 0 -> 455 solved counter
                 const target = dharamveerData.leetcode.totalSolved;
                 const countStart = performance.now();
                 const countDur = 900;
                 const countTick = (now: number) => {
                   const p = clamp((now - countStart) / countDur, 0, 1);
-                  onSetLeetcodeCount(Math.round(easeOutQuart(p) * target));
+                  onSetLeetcodeCount(Math.round(easeOutCubic(p) * target));
                   if (p < 1) {
                     const id = requestAnimationFrame(countTick);
                     activeRafs.current.add(id);
@@ -1076,7 +1041,7 @@ export function SwarmEngine({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buildRunId, cursorsEnabled, prefersReducedMotion]);
 
-  const allCursorEntities = [SOLO_ORIGIN, ...dharamveerData.swarmAgents];
+  const allCursorEntities = [SOLO_ORIGIN, ...ARROW_SWARM];
 
   return (
     <>
@@ -1084,11 +1049,7 @@ export function SwarmEngine({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-40 overflow-hidden"
       >
-        {/* Dashed Tether Lines & Alignment Guides */}
-        <svg
-          ref={tetherSvgRef}
-          className="absolute inset-0 h-full w-full overflow-visible"
-        >
+        <svg className="absolute inset-0 h-full w-full overflow-visible">
           {allCursorEntities.map((c) => (
             <line
               key={c.id}
@@ -1100,7 +1061,7 @@ export function SwarmEngine({
               x2="0"
               y2="0"
               stroke={c.color}
-              strokeWidth="1.6"
+              strokeWidth="1.5"
               strokeDasharray="5 5"
               opacity="0"
             />
@@ -1165,7 +1126,6 @@ export function SwarmEngine({
           ))}
         </svg>
 
-        {/* Burst & Drop Ripples */}
         <AnimatePresence>
           {ripples.map((r) => (
             <motion.span
@@ -1173,7 +1133,7 @@ export function SwarmEngine({
               initial={{ opacity: 0.9, scale: 0.2 }}
               animate={{ opacity: 0, scale: r.large ? 5.2 : 2.6 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: r.large ? 0.85 : 0.6, ease: "easeOut" }}
+              transition={{ duration: r.large ? 0.8 : 0.55, ease: "easeOut" }}
               style={{
                 left: r.x - 16,
                 top: r.y - 16,
@@ -1184,7 +1144,7 @@ export function SwarmEngine({
           ))}
         </AnimatePresence>
 
-        {/* Direct-DOM 60fps Luminous Cursors */}
+        {/* Crisp Upright Luminous Pointer Arrows */}
         {cursorsEnabled &&
           !prefersReducedMotion &&
           allCursorEntities.map((agent) => (
@@ -1196,21 +1156,21 @@ export function SwarmEngine({
               style={{ opacity: 0, transform: "translate3d(-100px, -100px, 0)" }}
               className="absolute top-0 left-0 will-change-transform"
             >
-              <SwarmCursorIconSet
-                color={agent.color}
-                registerTool={(tool, el) => {
-                  if (!cursorToolEls.current[agent.id]) {
-                    cursorToolEls.current[agent.id] = {
-                      arrow: null,
-                      grab: null,
-                      cross: null,
-                      ibeam: null,
-                      pen: null,
-                    };
-                  }
-                  cursorToolEls.current[agent.id][tool] = el;
-                }}
-              />
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                style={{ filter: `drop-shadow(0 0 7px ${agent.color}88)` }}
+              >
+                <path
+                  d="M4.6 3.9C4.2 3.1 4.9 2.4 5.7 2.8L20.6 9.4C21.5 9.8 21.4 11.1 20.4 11.3L13.9 12.9C13.4 13 13 13.4 12.9 13.9L11.3 20.4C11.1 21.4 9.8 21.5 9.4 20.6L4.6 3.9Z"
+                  fill={agent.color}
+                  stroke="#07090D"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </div>
           ))}
       </div>
@@ -1228,13 +1188,12 @@ export function SwarmEngine({
                 ? { opacity: 0, scale: 0.2, y: 18 }
                 : {
                     opacity: 1,
-                    scale: binPulseTick > 0 ? [1, 1.15, 0.95, 1] : 1,
-                    rotate: binPulseTick > 0 ? [0, -7, 6, 0] : 0,
+                    scale: binPulseTick > 0 ? [1, 1.12, 1] : 1,
                     y: 0,
                   }
             }
             exit={{ opacity: 0, scale: 0.2, y: 18 }}
-            transition={{ type: "spring", stiffness: 320, damping: 18 }}
+            transition={{ type: "spring", stiffness: 320, damping: 20 }}
             className="pointer-events-none fixed right-4 bottom-4 sm:right-6 sm:bottom-6 z-50 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl border border-sky-400/35 bg-[#111622]/95 shadow-[0_0_32px_rgba(56,189,248,0.22)] backdrop-blur-md"
           >
             <RecycleBinIcon
@@ -1253,10 +1212,10 @@ function RecycleBinIcon({ lidOpen }: { lidOpen: boolean }) {
       <motion.g
         animate={
           lidOpen
-            ? { rotate: -28, y: -3, x: -2 }
+            ? { rotate: -26, y: -3, x: -2 }
             : { rotate: 0, y: 0, x: 0 }
         }
-        transition={{ type: "spring", stiffness: 320, damping: 16 }}
+        transition={{ type: "spring", stiffness: 320, damping: 18 }}
         style={{ originX: "9px", originY: "11px" }}
       >
         <path
@@ -1287,107 +1246,5 @@ function RecycleBinIcon({ lidOpen }: { lidOpen: boolean }) {
         strokeLinecap="round"
       />
     </svg>
-  );
-}
-
-function SwarmCursorIconSet({
-  color,
-  registerTool,
-}: {
-  color: string;
-  registerTool: (tool: CursorTool, el: SVGElement | null) => void;
-}) {
-  const glow = { filter: `drop-shadow(0 0 7px ${color}77)` };
-
-  return (
-    <div className="relative h-6 w-6">
-      <svg
-        ref={(el) => registerTool("arrow", el)}
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        style={glow}
-      >
-        <path
-          d="M4.6 3.9C4.2 3.1 4.9 2.4 5.7 2.8L20.6 9.4C21.5 9.8 21.4 11.1 20.4 11.3L13.9 12.9C13.4 13 13 13.4 12.9 13.9L11.3 20.4C11.1 21.4 9.8 21.5 9.4 20.6L4.6 3.9Z"
-          fill={color}
-          stroke="#07090D"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <svg
-        ref={(el) => registerTool("grab", el)}
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        style={{ ...glow, display: "none" }}
-      >
-        <path
-          d="M9 11.5V6.5a1.2 1.2 0 0 1 2.4 0v4m0-2.5V5.5a1.2 1.2 0 0 1 2.4 0V11m0-2.2V6.8a1.2 1.2 0 0 1 2.4 0v5.7m0-3.2a1.2 1.2 0 0 1 2.3.5v4.4a5.2 5.2 0 0 1-5.2 5.3h-1.2a4.6 4.6 0 0 1-4-2.3l-1.9-3.2a1.2 1.2 0 0 1 2-1.3L9 14"
-          fill="#0B0F17"
-          stroke={color}
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <svg
-        ref={(el) => registerTool("cross", el)}
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        style={{ ...glow, display: "none" }}
-      >
-        <path
-          d="M12 3V21M3 12H21"
-          stroke={color}
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        />
-        <circle
-          cx="12"
-          cy="12"
-          r="2.4"
-          fill="#07090D"
-          stroke={color}
-          strokeWidth="1.7"
-        />
-      </svg>
-      <svg
-        ref={(el) => registerTool("ibeam", el)}
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        style={{ ...glow, display: "none" }}
-      >
-        <path
-          d="M8 4H16M8 20H16M12 4V20"
-          stroke={color}
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        />
-      </svg>
-      <svg
-        ref={(el) => registerTool("pen", el)}
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        style={{ ...glow, display: "none" }}
-      >
-        <path
-          d="M4 20L8.2 18.8L19 8L16 5L5.2 15.8L4 20Z"
-          fill={color}
-          stroke="#07090D"
-          strokeWidth="1.4"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </div>
   );
 }

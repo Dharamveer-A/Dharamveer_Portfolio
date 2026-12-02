@@ -24,7 +24,7 @@ export function PortfolioShell() {
   const [instantMode, setInstantMode] = useState(false);
   const [buildRunId, setBuildRunId] = useState(1);
   const [instantFinishTick, setInstantFinishTick] = useState(0);
-  const [toolbarVisible, setToolbarVisible] = useState(false);
+  const [navbarChromeVisible, setNavbarChromeVisible] = useState(false);
   const [revealedFrames, setRevealedFrames] =
     useState<Record<SectionId, boolean>>(INITIAL_FRAMES);
   const [activeHighlight, setActiveHighlight] =
@@ -77,14 +77,14 @@ export function PortfolioShell() {
       const next = !prev;
       if (!next) {
         setInstantMode(true);
-        setToolbarVisible(true);
+        setNavbarChromeVisible(true);
         setRevealedFrames(ALL_FRAMES_REVEALED);
         setHeroPenDrawn(true);
         setHeroSelectionFlash(false);
         setLeetcodeSolvedDisplay(dharamveerData.leetcode.totalSolved);
       } else {
         setInstantMode(false);
-        setToolbarVisible(false);
+        setNavbarChromeVisible(false);
         setRevealedFrames(INITIAL_FRAMES);
         setTypedValues({});
         setActiveCarets({});
@@ -100,7 +100,7 @@ export function PortfolioShell() {
     setActiveHighlight(null);
     setCursorsEnabled(true);
     setInstantMode(false);
-    setToolbarVisible(false);
+    setNavbarChromeVisible(false);
     setRevealedFrames(INITIAL_FRAMES);
     setTypedValues({});
     setActiveCarets({});
@@ -123,7 +123,7 @@ export function PortfolioShell() {
       value={{
         cursorsEnabled,
         instantMode,
-        toolbarVisible,
+        toolbarVisible: navbarChromeVisible,
         revealedFrames,
         activeHighlight: cursorsEnabled ? activeHighlight : null,
         typedValues,
@@ -142,7 +142,7 @@ export function PortfolioShell() {
         <div
           aria-hidden="true"
           className={`pointer-events-none hidden lg:flex fixed top-0 left-5 right-0 z-30 h-5 items-center justify-between border-b border-white/[0.06] bg-[#0B0E14]/90 px-8 font-mono text-[10px] text-slate-500 backdrop-blur-xs transition-opacity duration-500 ${
-            toolbarVisible ? "opacity-100" : "opacity-0"
+            navbarChromeVisible ? "opacity-100" : "opacity-0"
           }`}
         >
           <span>0</span>
@@ -156,7 +156,7 @@ export function PortfolioShell() {
         <div
           aria-hidden="true"
           className={`pointer-events-none hidden lg:block fixed top-0 left-0 bottom-0 z-30 w-5 border-r border-white/[0.06] bg-[#0B0E14]/90 transition-opacity duration-500 ${
-            toolbarVisible ? "opacity-100" : "opacity-0"
+            navbarChromeVisible ? "opacity-100" : "opacity-0"
           }`}
         />
 
@@ -168,7 +168,7 @@ export function PortfolioShell() {
           onRevealFrame={handleRevealFrame}
           onResetFrames={handleResetFrames}
           onRevealAllFrames={handleRevealAllFrames}
-          onSetToolbarVisible={setToolbarVisible}
+          onSetToolbarVisible={setNavbarChromeVisible}
           onTypePatch={handleTypePatch}
           onResetTyped={handleResetTyped}
           onSetSelectionFlash={setHeroSelectionFlash}
@@ -178,14 +178,14 @@ export function PortfolioShell() {
           onPointerCoords={setCoords}
         />
 
-        {!toolbarVisible && cursorsEnabled && (
+        {!navbarChromeVisible && cursorsEnabled && (
           <button
             type="button"
             onClick={handleInstantFinish}
             data-no-ping
-            className="fixed top-4 right-4 sm:top-5 sm:right-5 z-50 rounded-full border border-white/15 bg-[#121722]/90 px-3.5 py-1.5 font-mono text-xs font-medium text-slate-200 shadow-lg backdrop-blur-md transition-colors hover:border-sky-400 hover:text-sky-300"
+            className="fixed bottom-4 left-4 z-50 rounded-full border border-white/10 bg-[#121722]/75 px-3 py-1 font-mono text-[11px] font-medium text-slate-400 backdrop-blur-md transition-colors hover:border-sky-400 hover:text-sky-300"
           >
-            Skip intro (Esc)
+            Skip (Esc)
           </button>
         )}
 
@@ -193,14 +193,12 @@ export function PortfolioShell() {
           <div />
         </div>
         <CanvasToolbar
-          visible={toolbarVisible}
+          chromeVisible={navbarChromeVisible}
           cursorsEnabled={cursorsEnabled}
           allBuilt={allBuilt}
           onToggleCursors={handleToggleCursors}
           onReplayBuild={handleReplayBuild}
           onInstantFinish={handleInstantFinish}
-          chatOpen={false}
-          onToggleChat={() => {}}
         />
 
         <main className="mx-auto mt-5 sm:mt-8 flex w-full max-w-6xl flex-1 flex-col gap-8 sm:gap-12 px-3 sm:px-6 lg:pl-10">
@@ -213,7 +211,9 @@ export function PortfolioShell() {
 
         <div
           className={`lg:pl-5 transition-opacity duration-500 ${
-            toolbarVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+            navbarChromeVisible
+              ? "opacity-100"
+              : "opacity-0 pointer-events-none"
           }`}
         >
           <CanvasStatusBar

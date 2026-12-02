@@ -213,17 +213,22 @@ export function HeroSection() {
             >
               <CornerHandles color="#F472B6" />
               <div className="mb-2 flex items-center justify-between px-1 font-mono text-[11px] text-slate-400">
-                <span>Dharamveer_A.png</span>
+                <span>Dharamveer.jpg</span>
                 <span className="text-sky-400">KPRIET · CSE</span>
               </div>
               <div className="relative flex items-center gap-3 sm:gap-4 rounded-lg border border-white/[0.06] bg-[#0B0F17] p-2.5 sm:p-3">
-                <div className="relative h-20 w-20 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-slate-100 shadow-md ring-1 ring-white/10">
+                <div className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#0F141D] shadow-md ring-1 ring-white/10">
                   <Image
-                    src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/dharamveer.png`}
+                    src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/dharamveer.jpg`}
                     alt="Dharamveer A portrait"
                     fill
-                    sizes="(max-width: 640px) 80px, 112px"
-                    className="object-cover object-top"
+                    sizes="(max-width: 640px) 96px, 112px"
+                    style={{
+                      objectPosition: "60% 54%",
+                      transform: "scale(1.35)",
+                      transformOrigin: "60% 52%",
+                    }}
+                    className="object-cover"
                     priority
                   />
                 </div>
