@@ -5,7 +5,6 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { dharamveerData } from "@/data/portfolio";
 import type { CursorHighlightEvent, SectionId } from "./SwarmContext";
 
-type CursorTool = "arrow" | "ibeam";
 type BinPhase = "hidden" | "open" | "swallowing" | "closing";
 
 interface CursorDomPose {
@@ -13,7 +12,6 @@ interface CursorDomPose {
   y: number;
   scale: number;
   opacity: number;
-  tool: CursorTool;
   visible: boolean;
 }
 
@@ -151,7 +149,6 @@ export function SwarmEngine({
       y: 300,
       scale: 1,
       opacity: 0,
-      tool: "arrow",
       visible: false,
     };
     const next = { ...cur, ...pose };
@@ -160,7 +157,6 @@ export function SwarmEngine({
     const el = cursorRefs.current[id];
     if (!el) return;
     el.style.opacity = next.visible ? String(next.opacity) : "0";
-    // Upright real pointer arrow (NO cartoon rotation/flipping!)
     el.style.transform = `translate3d(${Math.round(next.x)}px, ${Math.round(
       next.y
     )}px, 0) scale(${next.scale.toFixed(2)})`;
@@ -268,7 +264,6 @@ export function SwarmEngine({
     };
   };
 
-  // Instant Finish / Reduced Motion / Animations Off
   useEffect(() => {
     if (prefersReducedMotion || !cursorsEnabled || instantFinishTick > 0) {
       cancelAllRafs();
@@ -303,7 +298,6 @@ export function SwarmEngine({
       timers.push(id);
     };
 
-    // Animate an upright pointer arrow across sharp up-down / cross-diagonal paths
     const animateArrowPath = (
       agentId: string,
       pts: Array<{ x: number; y: number }>,
@@ -368,10 +362,13 @@ export function SwarmEngine({
     };
 
     /**
-     * Drags ANY element [data-drag-el] from FAR OFF the left/right display along
-     * an aggressive up-down + cross-diagonal path with an upright pointer arrow.
+     * Exact 2-phase fetch & drag path:
+     * Phase A (arrow travels empty-handed):
+     *   current position -> goes UP -> goes to RIGHT/LEFT end of screen to get the element
+     * Phase B (arrow drags the element back):
+     *   screen end -> drags DOWN -> drags LEFT/RIGHT across -> settles at respective position (0, 0)
      */
-    const dragCrossAndUpDown = (
+    const fetchAndDragElement = (
       agentId: string,
       dragId: string,
       side: "left" | "right",
@@ -397,108 +394,136 @@ export function SwarmEngine({
 
       const vw =
         typeof window !== "undefined" ? window.innerWidth : root.clientWidth;
+      const rootW = root.clientWidth || vw;
       const isNarrow = vw < 768;
 
+      // Off-screen pickup coordinates at the far left or right end of the display
       const offX = Math.round(
-        vw * (isNarrow ? 0.92 : 0.98) +
-          rand(isNarrow ? 50 : 180, isNarrow ? 130 : 420)
+        vw * (isNarrow ? 0.94 : 1.02) +
+          rand(isNarrow ? 60 : 180, isNarrow ? 140 : 420)
       );
       const startOffsetX = side === "left" ? -offX : offX;
-      const upOrDown = Math.random() > 0.5 ? 1 : -1;
       const startOffsetY = opts?.isNavbar
-        ? Math.round(rand(70, 210))
-        : Math.round(upOrDown * rand(isNarrow ? 120 : 210, isNarrow ? 220 : 380));
+        ? Math.round(rand(-30, 50))
+        : Math.round(rand(isNarrow ? -120 : -220, isNarrow ? 60 : 80));
 
-      // Sharp UP-DOWN + CROSS-DIAGONAL path (high -> low -> cross high -> cross target)
-      const vAmp = opts?.isNavbar
-        ? rand(70, 140)
-        : rand(isNarrow ? 130 : 230, isNarrow ? 220 : 390);
-      const hCross = isNarrow ? 70 : 180;
+      const pickupAbsX = slot.x + startOffsetX;
+      const pickupAbsY = slot.y + startOffsetY;
 
-      const relPts = [
-        { x: startOffsetX, y: startOffsetY },
-        {
-          x: startOffsetX * 0.68 + rand(-hCross, hCross),
-          y: -upOrDown * vAmp,
-        },
-        {
-          x: startOffsetX * 0.34 - (side === "left" ? -1 : 1) * rand(40, hCross),
-          y: upOrDown * vAmp * 0.85,
-        },
-        {
-          x: (side === "left" ? 1 : -1) * rand(40, 130),
-          y: -upOrDown * vAmp * 0.45,
-        },
-        { x: 0, y: 0 },
+      // PHASE A: From current scattered spot -> UP -> across toward RIGHT/LEFT end -> Screen End
+      const cur = cursorPoses.current[agentId] ?? { x: rootW / 2, y: 300 };
+      const goUpY = Math.max(
+        18,
+        Math.min(cur.y, pickupAbsY) - rand(isNarrow ? 90 : 150, isNarrow ? 170 : 280)
+      );
+      const outDir = side === "right" ? 1 : -1;
+      const midOutX = clamp(
+        cur.x + outDir * rand(isNarrow ? 120 : 260, isNarrow ? 210 : 460),
+        20,
+        rootW - 20
+      );
+      const screenEndX = side === "right" ? rootW + 24 : -24;
+
+      const approachPts = [
+        { x: cur.x, y: cur.y },
+        { x: (cur.x + midOutX) * 0.5, y: goUpY },
+        { x: midOutX, y: goUpY + rand(-25, 45) },
+        { x: screenEndX, y: Math.max(24, pickupAbsY) },
+        { x: pickupAbsX, y: pickupAbsY },
       ];
 
-      // Distance-scaled speed: longer cross-display drags travel brisker
-      const dist = Math.hypot(startOffsetX, startOffsetY);
-      const durationMs = Math.round(
-        clamp(620 + Math.pow(dist, 0.67) * 4.0, 820, 1420)
+      // Slightly decreased speed for smooth visual clarity
+      const approachDist = Math.hypot(pickupAbsX - cur.x, pickupAbsY - cur.y);
+      const approachDurMs = Math.round(
+        clamp(560 + Math.pow(approachDist, 0.65) * 4.4, 720, 1080)
       );
 
-      const line = tetherLines.current[agentId];
+      animateArrowPath(agentId, approachPts, approachDurMs, {
+        onDone: () => {
+          // PHASE B: Grabbed element at screen end -> drags DOWN -> drags LEFT/RIGHT -> lands at (0, 0)
+          const downSwingY = opts?.isNavbar
+            ? rand(110, 190)
+            : rand(isNarrow ? 170 : 250, isNarrow ? 270 : 410);
+          const sweepAcrossX =
+            (side === "right" ? -1 : 1) *
+            rand(isNarrow ? 75 : 170, isNarrow ? 145 : 320);
 
-      dragEl.setAttribute("data-built", "true");
-      dragEl.setAttribute("data-dragging", "true");
-      dragEl.style.opacity = "1";
-      dragEl.style.transform = `translate3d(${startOffsetX}px, ${startOffsetY}px, 0) scale(0.92)`;
+          const relDragPts = [
+            { x: startOffsetX, y: startOffsetY },
+            // Drag DOWN first from the screen end
+            {
+              x: startOffsetX * 0.58,
+              y: downSwingY,
+            },
+            // Drag LEFT (when coming from right) or RIGHT (when coming from left) past target
+            {
+              x: sweepAcrossX,
+              y: downSwingY * 0.45,
+            },
+            // Up into respective position
+            { x: 0, y: 0 },
+          ];
 
-      applyCursorDom(agentId, {
-        x: slot.x + startOffsetX,
-        y: slot.y + startOffsetY,
-        scale: 1,
-        opacity: 1,
-        visible: true,
-      });
+          // Slightly slower, distance-scaled carry duration
+          const dragDist = Math.hypot(startOffsetX, startOffsetY);
+          const dragDurMs = Math.round(
+            clamp(940 + Math.pow(dragDist, 0.68) * 5.2, 1180, 1820)
+          );
 
-      const startTime = performance.now();
-      const tick = (now: number) => {
-        const rawT = clamp((now - startTime) / durationMs, 0, 1);
-        const t = easeInOutQuad(rawT);
-        const rel = evalCatmullRom(relPts, t);
-        const scale = 0.92 + 0.08 * t;
+          const line = tetherLines.current[agentId];
+          dragEl.setAttribute("data-built", "true");
+          dragEl.setAttribute("data-dragging", "true");
+          dragEl.style.opacity = "1";
+          dragEl.style.transform = `translate3d(${startOffsetX}px, ${startOffsetY}px, 0) scale(0.92)`;
 
-        dragEl.style.transform = `translate3d(${rel.x.toFixed(
-          1
-        )}px, ${rel.y.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+          const dragStartTime = performance.now();
+          const dragTick = (now: number) => {
+            const rawT = clamp((now - dragStartTime) / dragDurMs, 0, 1);
+            const t = easeInOutQuad(rawT);
+            const rel = evalCatmullRom(relDragPts, t);
+            const scale = 0.92 + 0.08 * t;
 
-        const cursorX = slot.x + rel.x;
-        const cursorY = slot.y + rel.y;
-        applyCursorDom(agentId, {
-          x: cursorX,
-          y: cursorY,
-          scale: 1,
-          opacity: 1,
-          visible: true,
-        });
+            dragEl.style.transform = `translate3d(${rel.x.toFixed(
+              1
+            )}px, ${rel.y.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
 
-        if (line) {
-          line.setAttribute("x1", String(Math.round(slot.x)));
-          line.setAttribute("y1", String(Math.round(slot.y)));
-          line.setAttribute("x2", String(Math.round(cursorX + 5)));
-          line.setAttribute("y2", String(Math.round(cursorY + 5)));
-          line.setAttribute("stroke", color);
-          line.setAttribute("opacity", String((1 - rawT) * 0.42));
-        }
+            const cursorX = slot.x + rel.x;
+            const cursorY = slot.y + rel.y;
+            applyCursorDom(agentId, {
+              x: cursorX,
+              y: cursorY,
+              scale: 1,
+              opacity: 1,
+              visible: true,
+            });
 
-        if (rawT < 1) {
-          const rafId = requestAnimationFrame(tick);
+            if (line) {
+              line.setAttribute("x1", String(Math.round(slot.x)));
+              line.setAttribute("y1", String(Math.round(slot.y)));
+              line.setAttribute("x2", String(Math.round(cursorX + 5)));
+              line.setAttribute("y2", String(Math.round(cursorY + 5)));
+              line.setAttribute("stroke", color);
+              line.setAttribute("opacity", String((1 - rawT) * 0.42));
+            }
+
+            if (rawT < 1) {
+              const rafId = requestAnimationFrame(dragTick);
+              activeRafs.current.add(rafId);
+            } else {
+              if (line) line.setAttribute("opacity", "0");
+              dragEl.style.transform = "";
+              dragEl.removeAttribute("data-dragging");
+              applyCursorDom(agentId, { x: slot.x, y: slot.y });
+              spawnRipple(slot.x, slot.y, color, false);
+              if (opts?.showGuide) spawnGuideForEl(slot.el, color, true);
+              opts?.onLanded?.();
+            }
+          };
+
+          const rafId = requestAnimationFrame(dragTick);
           activeRafs.current.add(rafId);
-        } else {
-          if (line) line.setAttribute("opacity", "0");
-          dragEl.style.transform = "";
-          dragEl.removeAttribute("data-dragging");
-          applyCursorDom(agentId, { x: slot.x, y: slot.y });
-          spawnRipple(slot.x, slot.y, color, false);
-          if (opts?.showGuide) spawnGuideForEl(slot.el, color, true);
-          opts?.onLanded?.();
-        }
-      };
-
-      const rafId = requestAnimationFrame(tick);
-      activeRafs.current.add(rafId);
+        },
+      });
     };
 
     const runTyping = (
@@ -524,11 +549,10 @@ export function SwarmEngine({
       after(charDelayMs, step);
     };
 
-    // All arrows cross up/down diagonally into Recycle Bin -> Bin disappears!
     const sendArrowsToBin = (agentIds: string[], startDelayMs: number) => {
       after(startDelayMs, () => setBinPhase("open"));
 
-      after(startDelayMs + 220, () => {
+      after(startDelayMs + 240, () => {
         setBinPhase("swallowing");
         const binPt = measureRecycleBin();
 
@@ -536,14 +560,13 @@ export function SwarmEngine({
           const cur = cursorPoses.current[id];
           if (!cur?.visible) return;
 
-          // Sharp up-down & cross-diagonal swoop into the Recycle Bin (no spinning!)
           const crossMidX =
-            binPt.x + (idx % 2 === 0 ? -180 : -70) - (idx % 3) * 45;
-          const crossMidY = binPt.y - 140 - (idx % 3) * 55;
-          const crossBounceX = binPt.x + (idx % 2 === 0 ? 45 : -65);
+            binPt.x + (idx % 2 === 0 ? -190 : -80) - (idx % 3) * 45;
+          const crossMidY = binPt.y - 150 - (idx % 3) * 55;
+          const crossBounceX = binPt.x + (idx % 2 === 0 ? 40 : -65);
           const crossBounceY = binPt.y - 55;
 
-          after(idx * 30, () => {
+          after(idx * 35, () => {
             animateArrowPath(
               id,
               [
@@ -552,7 +575,7 @@ export function SwarmEngine({
                 { x: crossBounceX, y: crossBounceY },
                 { x: binPt.x, y: binPt.y },
               ],
-              480,
+              620,
               {
                 fromScale: 1,
                 toScale: 0.12,
@@ -568,18 +591,18 @@ export function SwarmEngine({
         });
       });
 
-      const swallowEnd = startDelayMs + 220 + agentIds.length * 30 + 540;
+      const swallowEnd = startDelayMs + 240 + agentIds.length * 35 + 680;
       after(swallowEnd, () => {
         setBinPhase("closing");
         hideAllCursorsDom();
       });
 
-      after(swallowEnd + 400, () => {
+      after(swallowEnd + 420, () => {
         setBinPhase("hidden");
       });
     };
 
-    // STAGE 0: ENTIRE PAGE BLANK -> 1 SINGLE ARROW ENTERS CENTER -> ALL ARROWS BORN AT ONCE FROM SAME CENTER!
+    // STAGE 0: ENTIRE PAGE BLANK -> 1 SINGLE ARROW ENTERS CENTER -> ALL 10 ARROWS BORN NON-UNIFORMLY!
     after(20, () => {
       setBinPhase("hidden");
       onResetFrames();
@@ -597,46 +620,58 @@ export function SwarmEngine({
         typeof window !== "undefined" ? window.innerHeight * 0.44 : 340
       );
 
-      // 1 single arrow sweeps up & down diagonally to dead center (cx, cy)
+      // 1 solo arrow glides up & diagonally to dead center
       animateArrowPath(
         SOLO_ORIGIN.id,
         [
-          { x: cx - 260, y: cy + 200 },
-          { x: cx - 80, y: cy - 110 },
-          { x: cx + 70, y: cy + 70 },
+          { x: cx - 260, y: cy + 210 },
+          { x: cx - 75, y: cy - 110 },
+          { x: cx + 65, y: cy + 75 },
           { x: cx, y: cy },
         ],
-        640,
+        740,
         {
           onDone: () => {
-            // Pause briefly at exact center, then ALL 10 ARROWS BORN SIMULTANEOUSLY AT (cx, cy)!
-            after(140, () => {
+            after(180, () => {
               spawnRipple(cx, cy, "#38BDF8", true);
               spawnRipple(cx, cy, "#F472B6", true);
               applyCursorDom(SOLO_ORIGIN.id, { visible: false, opacity: 0 });
 
               const vw =
                 typeof window !== "undefined" ? window.innerWidth : rootW;
-              const ring = vw < 768 ? 110 : 210;
+              const isNarrow = vw < 768;
 
-              // Zero stagger: all 10 arrows born from the EXACT same center point at once!
+              // NON-UNIFORM scatter: all 10 arrows born at once from (cx, cy), going randomly here & there!
+              const baseAngles = [
+                -2.6, -1.95, -1.15, -0.45, 0.25, 0.95, 1.65, 2.35, -2.95, 0.55,
+              ];
+
               ARROW_SWARM.forEach((a, idx) => {
-                const angle = (idx / ARROW_SWARM.length) * Math.PI * 2;
-                const tx = clamp(
-                  Math.round(cx + Math.cos(angle) * ring),
-                  18,
-                  rootW - 30
+                const angle = baseAngles[idx] + rand(-0.35, 0.35);
+                const radius = rand(
+                  isNarrow ? 65 : 95,
+                  isNarrow ? 155 : 330
                 );
-                const ty = Math.max(24, Math.round(cy + Math.sin(angle) * ring));
+                const tx = clamp(
+                  Math.round(cx + Math.cos(angle) * radius),
+                  22,
+                  rootW - 28
+                );
+                const ty = Math.max(
+                  28,
+                  Math.round(cy + Math.sin(angle) * radius * rand(0.75, 1.25))
+                );
+                const midJitterX = (cx + tx) / 2 + rand(-75, 75);
+                const midJitterY = (cy + ty) / 2 + rand(-85, 85);
 
                 animateArrowPath(
                   a.id,
                   [
                     { x: cx, y: cy },
-                    { x: (cx + tx) / 2, y: (cy + ty) / 2 },
+                    { x: midJitterX, y: midJitterY },
                     { x: tx, y: ty },
                   ],
-                  340,
+                  Math.round(rand(420, 620)),
                   {
                     fromScale: 0.2,
                     toScale: 1,
@@ -645,53 +680,53 @@ export function SwarmEngine({
                 );
               });
 
-              // STAGE 3A (380ms after birth): Build NAVBAR + HERO simultaneously from left/right displays!
-              after(380, () => {
-                // Entire Navigation Bar built by arrows!
-                dragCrossAndUpDown("zoe", "navBrand", "left", "#F97316", {
+              // STAGE 3: Arrows hover to screen ends (up -> right/left -> end) and drag elements (down -> across -> slot)
+              after(660, () => {
+                // Entire Navigation Bar
+                fetchAndDragElement("zoe", "navBrand", "left", "#F97316", {
                   isNavbar: true,
                 });
-                dragCrossAndUpDown("kai", "navLinks", "right", "#2DD4BF", {
+                fetchAndDragElement("kai", "navLinks", "right", "#2DD4BF", {
                   isNavbar: true,
                 });
-                dragCrossAndUpDown("ken", "navActions", "right", "#FBBF24", {
+                fetchAndDragElement("ken", "navActions", "right", "#FBBF24", {
                   isNavbar: true,
                   onLanded: () => onSetToolbarVisible(true),
                 });
 
-                // Hero pieces from left & right off-display edges
-                dragCrossAndUpDown("ada", "heroBadge", "left", "#FB7185");
-                dragCrossAndUpDown("maya", "heroPhoto", "right", "#F472B6", {
+                // Hero primary elements
+                fetchAndDragElement("ada", "heroBadge", "left", "#FB7185");
+                fetchAndDragElement("maya", "heroPhoto", "right", "#F472B6", {
                   showGuide: true,
                 });
-                dragCrossAndUpDown("linus", "heroTitle", "left", "#38BDF8", {
+                fetchAndDragElement("linus", "heroTitle", "left", "#38BDF8", {
                   onLanded: () => {
                     runTyping(
                       "hero-college",
                       `${dharamveerData.profile.college} · ${dharamveerData.profile.rollId}`,
-                      14,
+                      16,
                       3
                     );
                     runTyping(
                       "hero-name",
                       dharamveerData.profile.name,
-                      44,
+                      50,
                       1,
                       () => {
                         const penSlot = measureSlot("hero-pen", 0.94, 0.5);
                         if (penSlot) {
-                          const cur = cursorPoses.current.grace ?? {
+                          const cur = cursorPoses.current.zoe ?? {
                             x: cx,
                             y: cy,
                           };
                           animateArrowPath(
-                            "grace",
+                            "zoe",
                             [
                               { x: cur.x, y: cur.y },
                               { x: penSlot.x, y: penSlot.y - 60 },
                               { x: penSlot.x, y: penSlot.y },
                             ],
-                            380
+                            420
                           );
                         }
                         onSetPenDrawn(true);
@@ -701,43 +736,43 @@ export function SwarmEngine({
                 });
               });
 
-              after(760, () => {
-                dragCrossAndUpDown("hedy", "heroSummary", "left", "#22D3EE", {
+              after(1150, () => {
+                fetchAndDragElement("hedy", "heroSummary", "left", "#22D3EE", {
                   onLanded: () => {
                     runTyping(
                       "hero-role",
                       "Aspiring AI/ML Engineer · Computer Vision, NLP & Systems Builder",
-                      16,
+                      18,
                       2,
                       () => {
                         onSetSelectionFlash(true);
-                        after(500, () => onSetSelectionFlash(false));
+                        after(520, () => onSetSelectionFlash(false));
                       }
                     );
                     runTyping(
                       "hero-bio",
                       dharamveerData.profile.summary,
-                      10,
+                      12,
                       5
                     );
                   },
                 });
 
-                dragCrossAndUpDown("tim", "heroSpec", "right", "#818CF8", {
+                fetchAndDragElement("tim", "heroSpec", "right", "#818CF8", {
                   showGuide: true,
                 });
               });
 
-              after(1120, () => {
-                dragCrossAndUpDown("alan", "heroNote1", "left", "#34D399");
-              });
-
-              after(1520, () => {
-                dragCrossAndUpDown("kai", "heroCta", "left", "#2DD4BF");
-                dragCrossAndUpDown("zoe", "heroNote2", "right", "#F97316");
+              after(1580, () => {
+                fetchAndDragElement("alan", "heroNote1", "left", "#34D399");
+                fetchAndDragElement("grace", "heroNote2", "right", "#A78BFA");
               });
 
               after(3150, () => {
+                fetchAndDragElement("ada", "heroCta", "left", "#FB7185");
+              });
+
+              after(5850, () => {
                 builtSections.current.add("hero");
                 onRevealFrame("hero");
                 onSetToolbarVisible(true);
@@ -789,34 +824,41 @@ export function SwarmEngine({
             onLanded?: () => void;
           }>
         ) => {
-          // All worker arrows born simultaneously at section center (sx, sy)
-          tasks.forEach((t) => {
-            applyCursorDom(t.agent, {
-              x: sx,
-              y: sy,
-              scale: 0.25,
-              opacity: 0.95,
-              visible: true,
-            });
+          // Non-uniform birth scatter from section center before heading to screen ends
+          tasks.forEach((t, idx) => {
+            const ang = idx * 1.45 + rand(-0.4, 0.4);
+            const dist = rand(65, 165);
+            animateArrowPath(
+              t.agent,
+              [
+                { x: sx, y: sy },
+                {
+                  x: sx + Math.cos(ang) * dist,
+                  y: sy + Math.sin(ang) * dist,
+                },
+              ],
+              360,
+              { fromScale: 0.25, toScale: 1 }
+            );
           });
 
-          after(110, () => {
+          after(400, () => {
             applyCursorDom(SOLO_ORIGIN.id, { visible: false, opacity: 0 });
             tasks.forEach((t, idx) => {
-              after(idx * 70, () => {
-                dragCrossAndUpDown(t.agent, t.dragId, t.side, t.color, {
+              after(idx * 100, () => {
+                fetchAndDragElement(t.agent, t.dragId, t.side, t.color, {
                   showGuide: t.showGuide,
                   onLanded: t.onLanded,
                 });
               });
             });
 
-            const finishDelay = tasks.length * 70 + 1550;
+            const finishDelay = tasks.length * 100 + 2750;
             after(finishDelay, () => {
               onRevealFrame(secId);
               sendArrowsToBin(
                 tasks.map((t) => t.agent),
-                80
+                100
               );
             });
           });
@@ -938,7 +980,7 @@ export function SwarmEngine({
                 runTyping("skill-lc-title", "LeetCode DSA Progress", 18, 2);
                 const target = dharamveerData.leetcode.totalSolved;
                 const countStart = performance.now();
-                const countDur = 900;
+                const countDur = 950;
                 const countTick = (now: number) => {
                   const p = clamp((now - countStart) / countDur, 0, 1);
                   onSetLeetcodeCount(Math.round(easeOutCubic(p) * target));
