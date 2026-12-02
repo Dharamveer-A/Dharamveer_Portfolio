@@ -44,7 +44,7 @@ export function ContactSection() {
       label="Frame 05 / Contact & Links"
       dimensions="Tirupur / Coimbatore, India"
     >
-      <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-12">
+      <div className="grid gap-6 p-4 sm:gap-8 sm:p-8 lg:grid-cols-12 lg:p-10">
         <div data-cursor-target="contact-info" className="lg:col-span-6">
           <div
             data-piece={pieces.contactInfo}
@@ -154,9 +154,9 @@ export function ContactSection() {
             data-no-ping
             className="drag-piece rounded-2xl border border-zinc-200 bg-[#FAFAFC] p-5"
           >
-            <div className="mb-3 flex items-center justify-between font-mono text-xs text-zinc-500">
-              <span>Quick Note</span>
-              <span>mailto: {profile.email}</span>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-zinc-500">
+              <span className="whitespace-nowrap">Quick Note</span>
+              <span className="truncate">mailto: {profile.email}</span>
             </div>
 
             <div className="space-y-3">
@@ -165,7 +165,7 @@ export function ContactSection() {
                 value={senderName}
                 onChange={(e) => setSenderName(e.target.value)}
                 placeholder="Your name or company"
-                className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#0D99FF] focus:outline-none"
+                className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-base sm:text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#0D99FF] focus:outline-none"
               />
               <textarea
                 rows={3}
@@ -173,9 +173,9 @@ export function ContactSection() {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Write a message about an internship, hackathon, or collaboration..."
-                className="w-full resize-none rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#0D99FF] focus:outline-none"
+                className="w-full resize-none rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-base sm:text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#0D99FF] focus:outline-none"
               />
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-zinc-500">
                   {sentNotice
                     ? "Opening your email client..."
@@ -183,9 +183,9 @@ export function ContactSection() {
                 </span>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D99FF] px-4 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-[#0B84DF]"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#0D99FF] px-4 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-[#0B84DF]"
                 >
-                  <Send className="h-3.5 w-3.5" />
+                  <Send className="h-3.5 w-3.5 shrink-0" />
                   <span>Send Email</span>
                 </button>
               </div>

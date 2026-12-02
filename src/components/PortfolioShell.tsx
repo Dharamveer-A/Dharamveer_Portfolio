@@ -211,7 +211,7 @@ export function PortfolioShell() {
           onToggleChat={() => setChatOpen((prev) => !prev)}
         />
 
-        <main className="mx-auto mt-8 flex w-full max-w-6xl flex-1 flex-col gap-12 px-4 sm:px-6 lg:pl-10">
+        <main className="mx-auto mt-5 sm:mt-8 flex w-full max-w-6xl flex-1 flex-col gap-8 sm:gap-12 px-3 sm:px-6 lg:pl-10">
           <HeroSection />
           <ExperienceSection />
           <ProjectsSection />

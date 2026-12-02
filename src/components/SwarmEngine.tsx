@@ -351,7 +351,8 @@ export function SwarmEngine({
         return;
       }
 
-      const scale = (rootRef.current?.clientWidth ?? 1200) < 768 ? 0.38 : 1;
+      const w = rootRef.current?.clientWidth ?? 1200;
+      const scale = w < 768 ? 0.34 : w < 1024 ? 0.65 : 1;
       const sx = Math.round(dx * scale);
       const sy = Math.round(dy * scale);
       const pickupX = slot.x + sx;
@@ -765,25 +766,9 @@ export function SwarmEngine({
             agent: "maya",
             piece: "skillEdu",
             target: "skill-edu",
-            dx: -180,
-            dy: 130,
-            color: "#E8467C",
-          },
-          {
-            agent: "ada",
-            piece: "skillAwards",
-            target: "skill-awards",
             dx: 0,
-            dy: 150,
-            color: "#F24E1E",
-          },
-          {
-            agent: "tim",
-            piece: "skillCerts",
-            target: "skill-certs",
-            dx: 180,
-            dy: 130,
-            color: "#6366F1",
+            dy: 110,
+            color: "#E8467C",
           },
         ],
         contact: [
@@ -1083,7 +1068,7 @@ export function SwarmEngine({
             }
             exit={{ opacity: 0, scale: 0.2, y: 18 }}
             transition={{ type: "spring", stiffness: 320, damping: 20 }}
-            className="pointer-events-none fixed right-6 bottom-6 z-50 flex h-16 w-16 items-center justify-center rounded-2xl border border-zinc-200/90 bg-white/95 shadow-2xl backdrop-blur-md"
+            className="pointer-events-none fixed right-4 bottom-4 sm:right-6 sm:bottom-6 z-50 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl border border-zinc-200/90 bg-white/95 shadow-2xl backdrop-blur-md"
           >
             <RecycleBinIcon
               lidOpen={binPhase === "open" || binPhase === "swallowing"}

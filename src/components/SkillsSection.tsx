@@ -1,37 +1,28 @@
 "use client";
 
 import React from "react";
-import {
-  Award,
-  BookOpen,
-  Code2,
-  ExternalLink,
-  Flame,
-  GraduationCap,
-  Languages,
-} from "lucide-react";
+import { Code2, ExternalLink, Flame, GraduationCap, Languages } from "lucide-react";
 import { dharamveerData } from "@/data/portfolio";
 import { CanvasFrame } from "./CanvasFrame";
 import { useSwarm } from "./SwarmContext";
 import { GitHubIcon } from "./SocialIcons";
 
 export function SkillsSection() {
-  const { leetcode, skillGroups, profile, awards, certifications } =
-    dharamveerData;
+  const { leetcode, skillGroups, profile } = dharamveerData;
   const { pieces } = useSwarm();
 
   return (
     <CanvasFrame
       id="skills"
       framePiece="skillHeader"
-      label="Frame 04 / DSA, Stack & Credentials"
-      dimensions="455 LeetCode · 8.39 CGPA"
+      label="Frame 04 / DSA, Stack & Education"
+      dimensions="455 LeetCode · B.E. CSE"
     >
-      <div className="space-y-8 p-6 sm:p-10">
+      <div className="space-y-6 p-4 sm:space-y-8 sm:p-8 lg:p-10">
         {/* Top Row: Live LeetCode Stats + Tech Stack Tokens */}
         <div className="grid gap-6 lg:grid-cols-12">
           {/* LeetCode Profile Card */}
-          <div data-cursor-target="skill-lc" className="lg:col-span-5">
+          <div data-cursor-target="skill-lc" className="min-w-0 lg:col-span-5">
             <div
               data-piece={pieces.skillLc}
               style={
@@ -41,10 +32,10 @@ export function SkillsSection() {
                   "--rot": "-3deg",
                 } as React.CSSProperties
               }
-              className="drag-piece flex h-full flex-col justify-between rounded-xl border border-zinc-200 bg-[#FAFAFC] p-5"
+              className="drag-piece flex h-full flex-col justify-between rounded-xl border border-zinc-200 bg-[#FAFAFC] p-4 sm:p-5"
             >
               <div>
-                <div className="flex items-center justify-between gap-2 border-b border-zinc-200/70 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/70 pb-3">
                   <div className="flex items-center gap-2">
                     <Code2 className="h-4 w-4 text-amber-500" />
                     <h2 className="text-base font-semibold text-zinc-950">
@@ -56,7 +47,7 @@ export function SkillsSection() {
                   </span>
                 </div>
 
-                <div className="mt-4 flex items-baseline justify-between gap-2">
+                <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
                   <div>
                     <span className="text-3xl font-bold tracking-tight text-zinc-950">
                       {leetcode.totalSolved}
@@ -146,7 +137,7 @@ export function SkillsSection() {
           </div>
 
           {/* Tech Stack Tokens */}
-          <div data-cursor-target="skill-stack" className="lg:col-span-7">
+          <div data-cursor-target="skill-stack" className="min-w-0 lg:col-span-7">
             <div
               data-piece={pieces.skillStack}
               style={
@@ -156,7 +147,7 @@ export function SkillsSection() {
                   "--rot": "3deg",
                 } as React.CSSProperties
               }
-              className="drag-piece grid h-full gap-4 sm:grid-cols-3"
+              className="drag-piece grid h-full gap-4 sm:grid-cols-2 xl:grid-cols-3"
             >
               {skillGroups.map((group) => (
                 <div
@@ -181,7 +172,7 @@ export function SkillsSection() {
                           className="h-2.5 w-2.5 shrink-0 rounded-full"
                           style={{ backgroundColor: item.color }}
                         />
-                        <span>{item.name}</span>
+                        <span className="truncate">{item.name}</span>
                       </div>
                     ))}
                   </div>
@@ -191,130 +182,46 @@ export function SkillsSection() {
           </div>
         </div>
 
-        {/* Bottom Row: Education, Awards & Certifications */}
-        <div className="grid gap-5 md:grid-cols-3">
-          {/* Education */}
-          <div data-cursor-target="skill-edu">
-            <div
-              data-piece={pieces.skillEdu}
-              style={
-                {
-                  "--dx": "-180px",
-                  "--dy": "130px",
-                  "--rot": "-2.5deg",
-                } as React.CSSProperties
-              }
-              className="drag-piece h-full rounded-xl border border-zinc-200 bg-[#FCFCFE] p-5"
-            >
+        {/* Full-Width Responsive Education & Languages Card */}
+        <div data-cursor-target="skill-edu">
+          <div
+            data-piece={pieces.skillEdu}
+            style={
+              {
+                "--dx": "0px",
+                "--dy": "110px",
+                "--rot": "0deg",
+              } as React.CSSProperties
+            }
+            className="drag-piece flex flex-col justify-between gap-4 rounded-xl border border-zinc-200 bg-[#FCFCFE] p-4 sm:flex-row sm:items-center sm:p-6"
+          >
+            <div className="space-y-1">
               <div className="flex items-center gap-2 text-sm font-semibold text-zinc-950">
                 <GraduationCap className="h-4 w-4 text-[#0D99FF]" />
                 <span>Education</span>
               </div>
-              <h3 className="mt-3 text-sm font-semibold text-zinc-900">
+              <h3 className="text-sm sm:text-base font-semibold text-zinc-900">
                 {profile.degree}
               </h3>
-              <p className="mt-1 text-xs text-zinc-600">{profile.college}</p>
-              <div className="mt-3 flex flex-wrap gap-2 font-mono text-xs">
-                <span className="rounded-md bg-blue-50 px-2 py-0.5 font-medium text-[#0D99FF]">
-                  CGPA {profile.cgpa}
-                </span>
-                <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-zinc-700">
-                  {profile.graduation}
-                </span>
-                <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-zinc-700">
-                  NSS Volunteer
-                </span>
-              </div>
+              <p className="text-xs sm:text-sm text-zinc-600">
+                {profile.college}
+              </p>
             </div>
-          </div>
 
-          {/* Awards & Hackathons */}
-          <div data-cursor-target="skill-awards">
-            <div
-              data-piece={pieces.skillAwards}
-              style={
-                {
-                  "--dx": "0px",
-                  "--dy": "150px",
-                  "--rot": "0deg",
-                } as React.CSSProperties
-              }
-              className="drag-piece h-full rounded-xl border border-zinc-200 bg-[#FCFCFE] p-5"
-            >
-              <div className="flex items-center gap-2 text-sm font-semibold text-zinc-950">
-                <Award className="h-4 w-4 text-amber-500" />
-                <span>Awards & Competitions</span>
+            <div className="flex flex-col items-start gap-2 sm:items-end">
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700">
+                <Languages className="h-3.5 w-3.5 text-zinc-500" />
+                <span>Languages Spoken</span>
               </div>
-              <ul className="mt-3 space-y-2 text-xs text-zinc-700">
-                {awards.map((award) => (
-                  <li key={award.title} className="leading-snug">
-                    <span
-                      className={
-                        award.highlight
-                          ? "font-semibold text-zinc-950"
-                          : "font-medium text-zinc-800"
-                      }
-                    >
-                      {award.title}
-                    </span>
-                    <span className="block text-[11px] text-zinc-500">
-                      {award.org} · {award.year}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          {/* Certifications & Languages */}
-          <div data-cursor-target="skill-certs">
-            <div
-              data-piece={pieces.skillCerts}
-              style={
-                {
-                  "--dx": "180px",
-                  "--dy": "130px",
-                  "--rot": "2.5deg",
-                } as React.CSSProperties
-              }
-              className="drag-piece flex h-full flex-col justify-between rounded-xl border border-zinc-200 bg-[#FCFCFE] p-5"
-            >
-              <div>
-                <div className="flex items-center gap-2 text-sm font-semibold text-zinc-950">
-                  <BookOpen className="h-4 w-4 text-emerald-600" />
-                  <span>Certifications</span>
-                </div>
-                <ul className="mt-3 space-y-2 text-xs">
-                  {certifications.map((cert) => (
-                    <li key={cert.title}>
-                      <span className="font-medium text-zinc-800">
-                        {cert.title}
-                      </span>
-                      <span className="block text-[11px] text-zinc-500">
-                        {cert.issuer}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="mt-4 border-t border-zinc-100 pt-3">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-700">
-                  <Languages className="h-3.5 w-3.5 text-zinc-500" />
-                  <span>Languages:</span>
-                  <span className="font-mono text-zinc-500">
-                    {profile.languages.join(" · ")}
+              <div className="flex flex-wrap gap-1.5">
+                {profile.languages.map((lang) => (
+                  <span
+                    key={lang}
+                    className="rounded-full border border-zinc-200 bg-white px-3 py-1 font-mono text-xs text-zinc-700"
+                  >
+                    {lang}
                   </span>
-                </div>
-                <a
-                  href={profile.links.achievementsRepo}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-2 inline-flex items-center gap-1 font-mono text-[11px] text-[#0D99FF] hover:underline"
-                >
-                  <span>View Certificates Repo</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
+                ))}
               </div>
             </div>
           </div>

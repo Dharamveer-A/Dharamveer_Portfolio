@@ -16,7 +16,7 @@ export function ExperienceSection() {
       label="Frame 02 / Internship Experience"
       dimensions="2 verified internships"
     >
-      <div className="p-6 sm:p-10">
+      <div className="p-4 sm:p-8 lg:p-10">
         <div
           className={`mb-8 flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between transition-opacity duration-500 ${
             pieces.expHeader === "landed" ? "opacity-100" : "opacity-0"

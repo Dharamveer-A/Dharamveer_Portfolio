@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, ExternalLink, Layers, X } from "lucide-react";
 import { dharamveerData, type ProjectItem } from "@/data/portfolio";
@@ -21,6 +21,15 @@ export function ProjectsSection() {
   );
   const { pieces } = useSwarm();
 
+  useEffect(() => {
+    if (!selectedProject) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedProject(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedProject]);
+
   return (
     <>
       <CanvasFrame
@@ -29,7 +38,7 @@ export function ProjectsSection() {
         label="Frame 03 / Selected Projects"
         dimensions="4 shipped builds"
       >
-        <div className="p-6 sm:p-10">
+        <div className="p-4 sm:p-8 lg:p-10">
           <div
             className={`mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between transition-opacity duration-500 ${
               pieces.projHeader === "landed" ? "opacity-100" : "opacity-0"
@@ -179,7 +188,7 @@ export function ProjectsSection() {
               transition={{ type: "spring", stiffness: 360, damping: 28 }}
               onClick={(e) => e.stopPropagation()}
               data-no-ping
-              className="relative w-full max-w-xl rounded-2xl border border-[#0D99FF]/50 bg-white p-6 shadow-2xl sm:p-7"
+              className="relative max-h-[88dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#0D99FF]/50 bg-white p-5 shadow-2xl sm:p-7"
             >
               <div className="flex items-start justify-between gap-4 border-b border-zinc-100 pb-4">
                 <div>

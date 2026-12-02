@@ -1,16 +1,9 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import {
-  ArrowDownRight,
-  Check,
-  Code2,
-  Copy,
-  MapPin,
-  Trophy,
-} from "lucide-react";
+import { ArrowDownRight, Check, Code2, Copy, MapPin } from "lucide-react";
 import { dharamveerData } from "@/data/portfolio";
 import { CanvasFrame, CornerHandles } from "./CanvasFrame";
 import { useSwarm } from "./SwarmContext";
@@ -18,6 +11,7 @@ import { GitHubIcon, LinkedInIcon } from "./SocialIcons";
 
 export function HeroSection() {
   const [copied, setCopied] = useState(false);
+  const [canDragCards, setCanDragCards] = useState(false);
   const playgroundRef = useRef<HTMLDivElement | null>(null);
   const {
     pieces,
@@ -31,6 +25,14 @@ export function HeroSection() {
   } = useSwarm();
 
   const { profile, stickyNotes, leetcode } = dharamveerData;
+
+  useEffect(() => {
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const update = () => setCanDragCards(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   const displayName = cursorsEnabled ? typedHeroName : profile.name;
   const displayRole = cursorsEnabled
@@ -54,11 +56,10 @@ export function HeroSection() {
       label="Frame 01 / Introduction"
       dimensions="1152 × auto"
     >
-      <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:gap-10">
+      <div className="grid gap-6 p-4 sm:gap-8 sm:p-8 lg:grid-cols-12 lg:gap-10 lg:p-10">
         {/* Left: Typed Identity, Pen Underline & CTAs */}
-        <div className="flex flex-col justify-between lg:col-span-7">
+        <div className="flex flex-col justify-between min-w-0 lg:col-span-7">
           <div>
-            {/* Badge */}
             <div data-cursor-target="hero-badge">
               <div
                 data-piece={pieces.heroBadge}
@@ -69,17 +70,18 @@ export function HeroSection() {
                     "--rot": "-5deg",
                   } as React.CSSProperties
                 }
-                className="drag-piece mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-1 text-xs font-medium text-emerald-800"
+                className="drag-piece mb-4 sm:mb-5 inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-1 text-xs font-medium text-emerald-800"
               >
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>{profile.availability}</span>
+                <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="leading-snug">
+                  {profile.availability}
+                </span>
               </div>
             </div>
 
-            {/* Typed Headline + Drawn Pen Underline */}
             <div data-cursor-target="hero-title" className="relative">
               <p
-                className={`mb-1.5 font-mono text-xs uppercase tracking-wider text-[#0D99FF] transition-opacity duration-300 ${
+                className={`mb-1.5 font-mono text-[11px] sm:text-xs uppercase tracking-wider text-[#0D99FF] transition-opacity duration-300 ${
                   pieces.heroBadge === "landed" ? "opacity-100" : "opacity-0"
                 }`}
               >
@@ -93,7 +95,7 @@ export function HeroSection() {
 
               <svg
                 data-cursor-target="hero-pen"
-                className="mt-1 h-3 w-52 overflow-visible"
+                className="mt-1 h-3 w-44 sm:w-52 overflow-visible"
                 viewBox="0 0 210 12"
                 fill="none"
                 aria-hidden="true"
@@ -109,10 +111,9 @@ export function HeroSection() {
               </svg>
             </div>
 
-            {/* Typed Role Subtitle */}
             <p
               data-cursor-target="hero-role"
-              className="mt-3 min-h-[1.6em] text-base font-medium text-zinc-900 sm:text-lg"
+              className="mt-3 min-h-[3.2em] sm:min-h-[2.2em] text-base font-medium text-zinc-900 sm:text-lg"
             >
               <span
                 className={`rounded px-0.5 transition-colors duration-200 ${
@@ -124,7 +125,6 @@ export function HeroSection() {
               {roleCaretOn && <span className="swarm-caret" />}
             </p>
 
-            {/* Bio Summary & Quick Facts */}
             <div
               data-piece={pieces.heroSummary}
               style={
@@ -136,29 +136,22 @@ export function HeroSection() {
               }
               className="drag-piece"
             >
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-600 sm:text-base">
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-zinc-600 sm:text-base">
                 {profile.summary}
               </p>
 
-              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-zinc-500">
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-xs text-zinc-500">
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="h-3.5 w-3.5 text-zinc-400" />
                   {profile.location}
                 </span>
-                <span>•</span>
-                <span>
-                  {profile.degree} ({profile.graduation})
-                </span>
-                <span>•</span>
-                <span className="font-semibold text-zinc-700">
-                  CGPA {profile.cgpa}
-                </span>
+                <span className="hidden sm:inline">•</span>
+                <span>{profile.degree}</span>
               </div>
             </div>
           </div>
 
-          {/* CTAs & Links */}
-          <div data-cursor-target="hero-cta" className="mt-8">
+          <div data-cursor-target="hero-cta" className="mt-7 sm:mt-8">
             <div
               data-piece={pieces.heroCta}
               style={
@@ -181,17 +174,17 @@ export function HeroSection() {
               <button
                 type="button"
                 onClick={handleCopyEmail}
-                className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm font-medium text-zinc-800 shadow-xs transition-all hover:border-[#0D99FF] hover:text-[#0D99FF]"
+                className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-zinc-800 shadow-xs transition-all hover:border-[#0D99FF] hover:text-[#0D99FF] max-w-full"
               >
                 {copied ? (
                   <>
-                    <Check className="h-4 w-4 text-emerald-600" />
+                    <Check className="h-4 w-4 shrink-0 text-emerald-600" />
                     <span className="text-emerald-700">Copied!</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="h-4 w-4 text-zinc-500" />
-                    <span>{profile.email}</span>
+                    <Copy className="h-4 w-4 shrink-0 text-zinc-500" />
+                    <span className="truncate">{profile.email}</span>
                   </>
                 )}
               </button>
@@ -233,17 +226,17 @@ export function HeroSection() {
           </div>
         </div>
 
-        {/* Right: Photo Dragged In + Spec Card + Sticky Notes */}
+        {/* Right: Portrait Photo + Spec Card + Sticky Notes */}
         <div
           ref={playgroundRef}
           data-no-ping
-          className={`relative flex flex-col justify-between gap-4 rounded-2xl p-4 sm:p-5 lg:col-span-5 transition-all duration-500 ${
+          className={`relative flex flex-col justify-between gap-4 rounded-2xl p-3 sm:p-5 min-w-0 lg:col-span-5 transition-all duration-500 ${
             pieces.heroFrame === "landed"
               ? "artboard-micro-grid border border-dashed border-zinc-300/90 bg-[#FAFAFC]"
               : "border border-transparent bg-transparent"
           }`}
         >
-          {/* Portrait Photo Card Dragged into Place by Maya */}
+          {/* Portrait Card */}
           <div data-cursor-target="hero-photo" className="relative">
             <div
               data-piece={pieces.heroPhoto}
@@ -262,28 +255,25 @@ export function HeroSection() {
               />
               <div className="mb-2 flex items-center justify-between px-1 font-mono text-[11px] text-zinc-500">
                 <span>Dharamveer_A.png</span>
-                <span className="inline-flex items-center gap-1 text-amber-600">
-                  <Trophy className="h-3 w-3" />
-                  1st · Coding Twins
-                </span>
+                <span className="text-zinc-400">KPRIET · CSE</span>
               </div>
-              <div className="relative flex items-center gap-4 rounded-lg bg-[#F5F7FA] p-3">
-                <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs sm:h-28 sm:w-28">
+              <div className="relative flex items-center gap-3 sm:gap-4 rounded-lg bg-[#F5F7FA] p-2.5 sm:p-3">
+                <div className="relative h-20 w-20 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
                   <Image
                     src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/dharamveer.png`}
                     alt="Dharamveer A portrait"
                     fill
-                    sizes="112px"
+                    sizes="(max-width: 640px) 80px, 112px"
                     className="object-cover object-top"
                     priority
                   />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-zinc-950">
+                  <p className="text-sm font-semibold text-zinc-950 truncate">
                     {profile.name}
                   </p>
                   <p className="mt-0.5 text-xs text-zinc-600">
-                    B.E. Computer Science · KPRIET
+                    Third-Year B.E. CSE
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1">
                     <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] text-zinc-700 border border-zinc-200">
@@ -298,10 +288,10 @@ export function HeroSection() {
             </div>
           </div>
 
-          {/* Draggable dharamveer.json Spec Card */}
+          {/* Spec Card */}
           <div data-cursor-target="hero-spec" className="relative">
             <motion.div
-              drag={pieces.heroSpec === "landed"}
+              drag={canDragCards && pieces.heroSpec === "landed"}
               dragConstraints={playgroundRef}
               dragElastic={0.12}
               whileDrag={{ scale: 1.02, zIndex: 30 }}
@@ -313,7 +303,9 @@ export function HeroSection() {
                   "--rot": "-4deg",
                 } as React.CSSProperties
               }
-              className="drag-piece group/card relative cursor-grab active:cursor-grabbing rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm hover:border-[#0D99FF]"
+              className={`drag-piece group/card relative rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm hover:border-[#0D99FF] ${
+                canDragCards ? "cursor-grab active:cursor-grabbing" : ""
+              }`}
             >
               <CornerHandles
                 visible={pieces.heroSpec === "staged"}
@@ -328,19 +320,21 @@ export function HeroSection() {
                     dharamveer.json
                   </span>
                 </div>
-                <span className="font-mono text-[10px] text-zinc-400">
-                  drag me
-                </span>
+                {canDragCards && (
+                  <span className="font-mono text-[10px] text-zinc-400">
+                    drag me
+                  </span>
+                )}
               </div>
-              <pre className="overflow-x-auto font-mono text-[11px] leading-relaxed text-zinc-700">
+              <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-zinc-700">
                 <code>
-                  {`{\n  "internships": ["Otibro", "Infosys"],\n  "cgpa": "${profile.cgpa}",\n  "languages": ["English", "Hindi", "Tamil"]\n}`}
+                  {`{\n  "college": "KPRIET · B.E. CSE",\n  "internships": ["Otibro", "Infosys"],\n  "languages": ["English", "Hindi", "Tamil"]\n}`}
                 </code>
               </pre>
             </motion.div>
           </div>
 
-          {/* 2 Draggable Sticky Notes */}
+          {/* 2 Sticky Notes */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {stickyNotes.map((note, idx) => {
               const pieceId = idx === 0 ? "heroNote1" : "heroNote2";
@@ -350,10 +344,10 @@ export function HeroSection() {
               return (
                 <div key={note.id} data-cursor-target={targetAttr}>
                   <motion.div
-                    drag={pieces[pieceId] === "landed"}
+                    drag={canDragCards && pieces[pieceId] === "landed"}
                     dragConstraints={playgroundRef}
                     dragElastic={0.14}
-                    whileHover={{ scale: 1.03 }}
+                    whileHover={canDragCards ? { scale: 1.03 } : undefined}
                     whileDrag={{ scale: 1.06, zIndex: 30 }}
                     data-piece={pieces[pieceId]}
                     style={
@@ -365,7 +359,9 @@ export function HeroSection() {
                         "--rot": idx === 0 ? "-6deg" : "6deg",
                       } as React.CSSProperties
                     }
-                    className="drag-piece cursor-grab active:cursor-grabbing rounded-lg border-b-2 p-3 text-xs text-zinc-900 shadow-sm"
+                    className={`drag-piece rounded-lg border-b-2 p-3 text-xs text-zinc-900 shadow-sm ${
+                      canDragCards ? "cursor-grab active:cursor-grabbing" : ""
+                    }`}
                   >
                     <p className="font-medium leading-snug">{note.text}</p>
                     <p className="mt-1.5 font-mono text-[10px] text-zinc-700/80">

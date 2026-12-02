@@ -48,14 +48,12 @@ export const dharamveerData = {
     headline:
       "Building practical AI/ML pipelines, computer vision systems, and backend workflows.",
     summary:
-      "Aspiring AI/ML Engineer and third-year B.E. CSE student at KPRIET (8.39 CGPA) with internship experience in NLP, Computer Vision, and Odoo ERP development—backed by 455+ DSA problems solved on LeetCode.",
+      "Aspiring AI/ML Engineer and third-year B.E. CSE student at KPRIET with hands-on internship experience in NLP, Computer Vision, and Odoo ERP development—backed by 455+ DSA problems solved on LeetCode.",
     location: "Tirupur / Coimbatore, India",
     phone: "+91 80725 54750",
     email: "dharamveer4750@gmail.com",
     college: "KPR Institute of Engineering and Technology, Coimbatore",
     degree: "B.E. Computer Science Engineering",
-    graduation: "Expected 2028",
-    cgpa: "8.39 / 10",
     rollId: "24CS048",
     languages: ["English", "Hindi", "Tamil"],
     links: {
@@ -64,7 +62,6 @@ export const dharamveerData = {
       leetcode: "https://leetcode.com/u/_dharamveer_a_/",
       devfolio: "https://devfolio.co/@DharamveerA",
       leetcodeRepo: "https://github.com/Dharamveer-A/Leetcode",
-      achievementsRepo: "https://github.com/Dharamveer-A/Achievements",
     },
   },
 
@@ -279,46 +276,4 @@ export const dharamveerData = {
       ],
     },
   ] satisfies SkillGroup[],
-
-  awards: [
-    {
-      title: "1st Prize — Coding Twins",
-      org: "Karpagam Institute of Technology",
-      year: "2026",
-      highlight: true,
-    },
-    {
-      title: "Luftetar 2026 (Eleven's Web Lab)",
-      org: "Sahrdaya College Of Advanced Studies",
-      year: "2026",
-      highlight: false,
-    },
-    {
-      title: "Blind Coding Competition",
-      org: "Karpagam Institute of Technology",
-      year: "2026",
-      highlight: false,
-    },
-    {
-      title: "Spartans & KPRCAS Yuganta'25",
-      org: "Hindustan College & KPRCAS",
-      year: "2025",
-      highlight: false,
-    },
-  ],
-
-  certifications: [
-    {
-      title: "Business Intelligence & Analytics",
-      issuer: "NPTEL",
-    },
-    {
-      title: "Python Foundation & Basics of Python",
-      issuer: "Infosys Springboard",
-    },
-    {
-      title: "MATLAB Onramp",
-      issuer: "MathWorks",
-    },
-  ],
 };

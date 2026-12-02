@@ -32,8 +32,6 @@ export type PieceId =
   | "skillLc"
   | "skillStack"
   | "skillEdu"
-  | "skillAwards"
-  | "skillCerts"
   | "contactHeader"
   | "contactInfo"
   | "contactForm";
@@ -65,8 +63,6 @@ export const ALL_PIECE_IDS: PieceId[] = [
   "skillLc",
   "skillStack",
   "skillEdu",
-  "skillAwards",
-  "skillCerts",
   "contactHeader",
   "contactInfo",
   "contactForm",
