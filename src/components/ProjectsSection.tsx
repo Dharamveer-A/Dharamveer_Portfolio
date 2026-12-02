@@ -9,10 +9,10 @@ import { useSwarm, type PieceId } from "./SwarmContext";
 import { GitHubIcon } from "./SocialIcons";
 
 const PROJECT_OFFSETS: Array<{ dx: string; dy: string; rot: string }> = [
-  { dx: "-110px", dy: "-45px", rot: "-2deg" },
-  { dx: "110px", dy: "-45px", rot: "2deg" },
-  { dx: "-110px", dy: "65px", rot: "-1.5deg" },
-  { dx: "110px", dy: "65px", rot: "1.5deg" },
+  { dx: "-240px", dy: "-80px", rot: "-3deg" },
+  { dx: "240px", dy: "-80px", rot: "3deg" },
+  { dx: "-240px", dy: "110px", rot: "-2.5deg" },
+  { dx: "240px", dy: "110px", rot: "2.5deg" },
 ];
 
 export function ProjectsSection() {

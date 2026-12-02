@@ -11,14 +11,25 @@ import type {
 } from "./SwarmContext";
 
 type CursorTool = "arrow" | "grab" | "cross" | "ibeam" | "pen";
+type BinPhase = "hidden" | "open" | "swallowing" | "closing";
 
 interface CursorPose {
   x: number;
   y: number;
   visible: boolean;
+  scale: number;
+  opacity: number;
   tool: CursorTool;
-  bubble?: string;
-  dragSynced?: boolean;
+  syncMode?: "emerge" | "drag" | "bin" | "spring";
+}
+
+interface TrajectoryLine {
+  id: number;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  color: string;
 }
 
 interface GuideRect {
@@ -72,10 +83,24 @@ const SOLO_ORIGIN = {
 
 function createHiddenCursors(): Record<string, CursorPose> {
   const map: Record<string, CursorPose> = {
-    origin: { x: 600, y: 360, visible: false, tool: "arrow" },
+    origin: {
+      x: 600,
+      y: 360,
+      visible: false,
+      scale: 1,
+      opacity: 1,
+      tool: "arrow",
+    },
   };
   dharamveerData.swarmAgents.forEach((a) => {
-    map[a.id] = { x: 600, y: 360, visible: false, tool: a.tool };
+    map[a.id] = {
+      x: 600,
+      y: 360,
+      visible: false,
+      scale: 0.25,
+      opacity: 0,
+      tool: a.tool,
+    };
   });
   return map;
 }
@@ -90,33 +115,42 @@ export function SwarmEngine({
   onSetToolbarVisible,
   onSetHeroTyping,
   onHighlightTarget,
-  chatOpen,
-  onCloseChat,
   onPointerCoords,
 }: SwarmEngineProps) {
   const prefersReducedMotion = useReducedMotion();
   const [cursors, setCursors] =
     useState<Record<string, CursorPose>>(createHiddenCursors);
   const [guides, setGuides] = useState<GuideRect[]>([]);
+  const [trails, setTrails] = useState<TrajectoryLine[]>([]);
   const [ripples, setRipples] = useState<PingRipple[]>([]);
-  const [visitorMouse, setVisitorMouse] = useState({
-    x: -200,
-    y: -200,
-    active: false,
-  });
-  const [chatText, setChatText] = useState("");
-  const [pinnedMessage, setPinnedMessage] = useState<string | null>(null);
+  const [binPhase, setBinPhase] = useState<BinPhase>("hidden");
+  const [binPulseTick, setBinPulseTick] = useState(0);
 
-  const chatInputRef = useRef<HTMLInputElement | null>(null);
+  const binRef = useRef<HTMLDivElement | null>(null);
   const seqRef = useRef(1);
   const builtSectionsRef = useRef<Set<SectionId>>(new Set());
 
   const spawnRipple = (x: number, y: number, color: string, large = false) => {
     const id = seqRef.current++;
-    setRipples((prev) => [...prev.slice(-8), { id, x, y, color, large }]);
+    setRipples((prev) => [...prev.slice(-10), { id, x, y, color, large }]);
     window.setTimeout(() => {
       setRipples((prev) => prev.filter((item) => item.id !== id));
     }, 950);
+  };
+
+  const spawnTrail = (
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    color: string,
+    duration = 1050
+  ) => {
+    const id = seqRef.current++;
+    setTrails((prev) => [...prev.slice(-10), { id, x1, y1, x2, y2, color }]);
+    window.setTimeout(() => {
+      setTrails((prev) => prev.filter((item) => item.id !== id));
+    }, duration);
   };
 
   const spawnGuideForEl = (
@@ -130,7 +164,7 @@ export function SwarmEngine({
     const r = el.getBoundingClientRect();
     const id = seqRef.current++;
     setGuides((prev) => [
-      ...prev.slice(-5),
+      ...prev.slice(-6),
       {
         id,
         x: Math.round(r.left - rr.left),
@@ -143,7 +177,7 @@ export function SwarmEngine({
     ]);
     window.setTimeout(() => {
       setGuides((prev) => prev.filter((item) => item.id !== id));
-    }, 950);
+    }, 900);
   };
 
   const measureSlot = (
@@ -166,58 +200,39 @@ export function SwarmEngine({
     };
   };
 
-  // Mouse tracking & interactive canvas click ripples
-  useEffect(() => {
+  const measureRecycleBin = (): { x: number; y: number } => {
     const root = rootRef.current;
-    if (!root) return;
-
-    const handleMove = (e: MouseEvent) => {
+    const bin = binRef.current;
+    if (root && bin) {
       const rr = root.getBoundingClientRect();
-      setVisitorMouse({
-        x: Math.round(e.clientX - rr.left),
-        y: Math.round(e.clientY - rr.top),
-        active: true,
-      });
+      const br = bin.getBoundingClientRect();
+      if (br.width > 0) {
+        return {
+          x: Math.round(br.left - rr.left + br.width / 2),
+          y: Math.round(br.top - rr.top + br.height * 0.35),
+        };
+      }
+    }
+    const w = root?.clientWidth ?? 1200;
+    const scrollY = typeof window !== "undefined" ? window.scrollY : 0;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+    return {
+      x: Math.max(w - 58, 180),
+      y: Math.round(scrollY + vh - 62),
+    };
+  };
+
+  // Track mouse coordinates for footer status bar
+  useEffect(() => {
+    const handleMove = (e: MouseEvent) => {
       onPointerCoords({
         x: Math.round(e.clientX),
         y: Math.round(e.clientY),
       });
     };
-
-    const handleLeave = () => {
-      setVisitorMouse((prev) => ({ ...prev, active: false }));
-    };
-
-    const handleClick = (e: MouseEvent) => {
-      if (!cursorsEnabled) return;
-      const target = e.target as HTMLElement | null;
-      if (target?.closest("a, button, input, textarea, [data-no-ping]")) {
-        return;
-      }
-      const rr = root.getBoundingClientRect();
-      spawnRipple(
-        Math.round(e.clientX - rr.left),
-        Math.round(e.clientY - rr.top),
-        "#0D99FF"
-      );
-    };
-
     window.addEventListener("mousemove", handleMove, { passive: true });
-    document.addEventListener("mouseleave", handleLeave);
-    root.addEventListener("click", handleClick);
-
-    return () => {
-      window.removeEventListener("mousemove", handleMove);
-      document.removeEventListener("mouseleave", handleLeave);
-      root.removeEventListener("click", handleClick);
-    };
-  }, [cursorsEnabled, onPointerCoords, rootRef]);
-
-  useEffect(() => {
-    if (!chatOpen) return;
-    const t = window.setTimeout(() => chatInputRef.current?.focus(), 20);
-    return () => window.clearTimeout(t);
-  }, [chatOpen]);
+    return () => window.removeEventListener("mousemove", handleMove);
+  }, [onPointerCoords]);
 
   // Instant Finish / Reduced Motion escape hatch
   useEffect(() => {
@@ -235,17 +250,21 @@ export function SwarmEngine({
         });
         onHighlightTarget(null);
         setGuides([]);
+        setTrails([]);
+        setBinPhase("hidden");
         setCursors(createHiddenCursors());
-        (["hero", "experience", "projects", "skills", "contact"] as SectionId[]).forEach(
-          (id) => builtSectionsRef.current.add(id)
-        );
+        (
+          ["hero", "experience", "projects", "skills", "contact"] as SectionId[]
+        ).forEach((id) => builtSectionsRef.current.add(id));
       }, 0);
       return () => window.clearTimeout(timer);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instantFinishTick, prefersReducedMotion]);
 
-  // Main Choreography: Blank -> 1 Center Cursor -> Split into 8 -> Each drags/types 1 piece!
+  // Main Choreography:
+  // Blank -> 1 cursor at center -> All cursors emerge out of that 1 point ->
+  // Dramatic physical drags & typing -> All cursors go into Recycle Bin -> Bin disappears!
   useEffect(() => {
     if (!cursorsEnabled || prefersReducedMotion) return;
 
@@ -261,7 +280,11 @@ export function SwarmEngine({
       patch: Partial<CursorPose> & { rippleColor?: string; largeRipple?: boolean }
     ) => {
       const { rippleColor, largeRipple, ...posePatch } = patch;
-      if (rippleColor && posePatch.x !== undefined && posePatch.y !== undefined) {
+      if (
+        rippleColor &&
+        posePatch.x !== undefined &&
+        posePatch.y !== undefined
+      ) {
         spawnRipple(posePatch.x, posePatch.y, rippleColor, largeRipple);
       }
       setCursors((prev) => ({
@@ -273,7 +296,46 @@ export function SwarmEngine({
       }));
     };
 
-    // Helper: Synchronized Cursor Drag of any PieceId from (dx, dy) -> (0, 0)
+    // Helper: Sweep all currently visible cursors into the Recycle Bin, then hide the bin
+    const sendCursorsToRecycleBin = (agentIds: string[], startDelayMs: number) => {
+      after(startDelayMs, () => {
+        setBinPhase("open");
+      });
+
+      after(startDelayMs + 280, () => {
+        setBinPhase("swallowing");
+        const binPt = measureRecycleBin();
+
+        agentIds.forEach((id, idx) => {
+          after(idx * 55, () => {
+            setCursor(id, {
+              x: binPt.x,
+              y: binPt.y,
+              visible: true,
+              scale: 0.12,
+              opacity: 0,
+              tool: "arrow",
+              syncMode: "bin",
+            });
+            after(420, () => {
+              setBinPulseTick((t) => t + 1);
+            });
+          });
+        });
+      });
+
+      const swallowEnd = startDelayMs + 280 + agentIds.length * 55 + 520;
+      after(swallowEnd, () => {
+        setBinPhase("closing");
+        setCursors(createHiddenCursors());
+      });
+
+      after(swallowEnd + 460, () => {
+        setBinPhase("hidden");
+      });
+    };
+
+    // Helper: Synchronized big physical cursor drag from staged offset (dx, dy) -> (0, 0)
     const dragPieceWithCursor = (
       agentId: string,
       pieceId: PieceId,
@@ -281,7 +343,6 @@ export function SwarmEngine({
       dx: number,
       dy: number,
       color: string,
-      bubble?: string,
       showGuide = true
     ) => {
       const slot = measureSlot(targetAttr, 0.38, 0.28);
@@ -290,55 +351,62 @@ export function SwarmEngine({
         return;
       }
 
-      // 1. Place piece at its staged offset (hidden -> staged) and fly cursor to pickup point
-      const scale = (rootRef.current?.clientWidth ?? 1200) < 768 ? 0.45 : 1;
+      const scale = (rootRef.current?.clientWidth ?? 1200) < 768 ? 0.38 : 1;
       const sx = Math.round(dx * scale);
       const sy = Math.round(dy * scale);
+      const pickupX = slot.x + sx;
+      const pickupY = slot.y + sy;
 
+      // Move cursor to pickup point and show card lifted + highlighted
       onSetPiece(pieceId, "staged");
       setCursor(agentId, {
-        x: slot.x + sx,
-        y: slot.y + sy,
+        x: pickupX,
+        y: pickupY,
         visible: true,
+        scale: 1,
+        opacity: 1,
         tool: "grab",
-        bubble,
-        dragSynced: false,
+        syncMode: "spring",
       });
 
-      // 2. Carry piece + cursor together cleanly over 920ms cubic-bezier(0.22, 1, 0.36, 1)
+      // Drag card + cursor together along visible dashed trajectory over 1050ms
       after(260, () => {
+        spawnTrail(pickupX, pickupY, slot.x, slot.y, color, 1100);
         onSetPiece(pieceId, "landed");
         setCursor(agentId, {
           x: slot.x,
           y: slot.y,
+          visible: true,
+          scale: 1,
+          opacity: 1,
           tool: "grab",
-          bubble,
-          dragSynced: true,
+          syncMode: "drag",
         });
       });
 
-      // 3. Drop & flash alignment guide
-      after(1200, () => {
+      // Drop snap ripple & dimension guides
+      after(1320, () => {
         setCursor(agentId, {
           tool: "arrow",
-          bubble: undefined,
-          dragSynced: false,
+          syncMode: "spring",
+          x: slot.x,
+          y: slot.y,
           rippleColor: color,
         });
         if (showGuide) spawnGuideForEl(slot.el, color, true);
       });
     };
 
-    // Compute exact center of initial viewport relative to rootRef
     const rootW = rootRef.current?.clientWidth ?? 1200;
     const isNarrow = rootW < 768;
     const cx = Math.round(rootW / 2);
     const cy = Math.round(
-      (typeof window !== "undefined" ? window.innerHeight * 0.42 : 340)
+      typeof window !== "undefined" ? window.innerHeight * 0.43 : 340
     );
 
-    // STAGE 0 (0ms): Completely Blank Canvas, solo cursor spawns off-screen
-    after(30, () => {
+    // STAGE 0 (0ms): Completely Blank Canvas
+    after(20, () => {
+      setBinPhase("hidden");
       onSetToolbarVisible(false);
       onSetHeroTyping({
         typedHeroName: "",
@@ -348,79 +416,111 @@ export function SwarmEngine({
         heroSelectionFlash: false,
         heroPenDrawn: false,
       });
-      const hidden = createHiddenCursors();
-      hidden.origin = {
-        x: cx - 180,
-        y: cy + 160,
+      const init = createHiddenCursors();
+      init.origin = {
+        x: cx - 200,
+        y: cy + 190,
         visible: true,
+        scale: 1,
+        opacity: 1,
         tool: "arrow",
+        syncMode: "spring",
       };
-      setCursors(hidden);
+      setCursors(init);
     });
 
-    // STAGE 1 (160ms): Single solo cursor glides to EXACT CENTER of blank screen
-    after(160, () => {
+    // STAGE 1 (140ms): ONE solo cursor travels to exact center of screen
+    after(140, () => {
       setCursor("origin", {
         x: cx,
         y: cy,
         visible: true,
+        scale: 1.08,
+        opacity: 1,
         tool: "arrow",
+        syncMode: "spring",
       });
     });
 
-    // STAGE 2 (880ms): Center click + DIVIDES INTO MANY CURSORS from (cx, cy)!
-    after(880, () => {
+    // STAGE 2 (820ms): ALL 8 CURSORS EMERGE OUT OF THAT ONE CURSOR AT ONE POINT (cx, cy)!
+    after(820, () => {
       spawnRipple(cx, cy, "#0D99FF", true);
-      spawnRipple(cx, cy, "#7C3AED", true);
-      setCursor("origin", { visible: false, bubble: undefined });
+      spawnRipple(cx, cy, "#E8467C", true);
 
-      // Spawn all 8 cursors at exact center (cx, cy) first!
-      const splitStart: Record<string, CursorPose> = {
-        origin: { x: cx, y: cy, visible: false, tool: "arrow" },
-      };
-      dharamveerData.swarmAgents.forEach((a) => {
-        splitStart[a.id] = { x: cx, y: cy, visible: true, tool: a.tool };
+      // Stack every cursor at exact (cx, cy) right inside the origin cursor
+      setCursors((prev) => {
+        const next = { ...prev };
+        dharamveerData.swarmAgents.forEach((a) => {
+          next[a.id] = {
+            x: cx,
+            y: cy,
+            visible: true,
+            scale: 0.2,
+            opacity: 0.95,
+            tool: a.tool,
+            syncMode: "emerge",
+          };
+        });
+        return next;
       });
-      setCursors(splitStart);
     });
 
-    // STAGE 2B (960ms): Burst radially outward from center toward their tasks!
-    after(960, () => {
-      const ring = isNarrow ? 90 : 145;
+    // STAGE 2B (920ms): Erupt radially outward from (cx, cy) while origin holds momentarily then fades
+    after(920, () => {
+      const ring = isNarrow ? 105 : 175;
       dharamveerData.swarmAgents.forEach((a, idx) => {
         const angle = (idx / dharamveerData.swarmAgents.length) * Math.PI * 2;
-        setCursor(a.id, {
-          x: Math.round(cx + Math.cos(angle) * ring),
-          y: Math.round(cy + Math.sin(angle) * ring),
-          visible: true,
-          tool: a.tool,
+        const tx = Math.round(cx + Math.cos(angle) * ring);
+        const ty = Math.round(cy + Math.sin(angle) * ring);
+        after(idx * 28, () => {
+          spawnTrail(cx, cy, tx, ty, a.color, 650);
+          setCursor(a.id, {
+            x: tx,
+            y: ty,
+            visible: true,
+            scale: 1,
+            opacity: 1,
+            tool: a.tool,
+            syncMode: "emerge",
+          });
+        });
+      });
+
+      after(360, () => {
+        setCursor("origin", {
+          visible: false,
+          scale: 0.3,
+          opacity: 0,
         });
       });
     });
 
-    // STAGE 3A (1350ms): Grab cursor drags Dharamveer's Photo into visibility
+    // STAGE 3A (1350ms): Dramatic Photo Drag into visibility
     after(1350, () => {
       dragPieceWithCursor(
         "maya",
         "heroPhoto",
         "hero-photo",
-        170,
-        -85,
+        320,
+        -140,
         "#E8467C",
-        undefined,
         true
       );
     });
 
-    // STAGE 3B (1450ms): Linus (I-beam) lands at headline & TYPES "Dharamveer A"
-    after(1450, () => {
-      const titleSlot = measureSlot("hero-title", 0.12, 0.55);
+    // STAGE 3B (1420ms): Linus types "Dharamveer A", Grace draws blue underline
+    after(1420, () => {
+      const titleSlot = measureSlot("hero-title", 0.08, 0.58);
       if (titleSlot) {
         setCursor("linus", {
           x: titleSlot.x,
           y: titleSlot.y,
+          visible: true,
+          scale: 1,
+          opacity: 1,
           tool: "ibeam",
           rippleColor: "#0D99FF",
+          syncMode: "spring",
         });
       }
       onSetHeroTyping({ nameCaretOn: true });
@@ -434,21 +534,25 @@ export function SwarmEngine({
         });
         if (titleSlot) {
           setCursor("linus", {
-            x: titleSlot.x + Math.min(i * 18, 220),
+            x: titleSlot.x + Math.min(i * 19, 230),
             y: titleSlot.y,
             tool: "ibeam",
+            syncMode: "spring",
           });
         }
         if (i < FULL_NAME.length) {
-          after(55, stepName);
+          after(52, stepName);
         } else {
-          // Grace (Pen) draws blue underline right after name finishes typing!
-          const penSlot = measureSlot("hero-pen", 0.95, 0.5);
+          const penSlot = measureSlot("hero-pen", 0.96, 0.5);
           if (penSlot) {
             setCursor("grace", {
               x: penSlot.x,
               y: penSlot.y,
+              visible: true,
+              scale: 1,
+              opacity: 1,
               tool: "pen",
+              syncMode: "drag",
             });
           }
           onSetHeroTyping({ heroPenDrawn: true });
@@ -457,42 +561,43 @@ export function SwarmEngine({
       stepName();
     });
 
-    // STAGE 3C (1750ms): Ada drops Availability Badge + CTAs
-    after(1750, () => {
-      const badgeSlot = measureSlot("hero-badge", 0.85, 0.5);
-      onSetPiece("heroBadge", "landed");
-      if (badgeSlot) {
-        setCursor("ada", {
-          x: badgeSlot.x,
-          y: badgeSlot.y,
-          tool: "cross",
-          rippleColor: "#F24E1E",
-        });
-        spawnGuideForEl(badgeSlot.el, "#F24E1E", false);
-      }
+    // STAGE 3C (1550ms): Ada drags Availability Badge + Action Links across
+    after(1550, () => {
+      dragPieceWithCursor(
+        "ada",
+        "heroBadge",
+        "hero-badge",
+        -220,
+        -110,
+        "#F24E1E",
+        false
+      );
 
-      after(750, () => {
+      after(980, () => {
         dragPieceWithCursor(
           "ada",
           "heroCta",
           "hero-cta",
-          -105,
-          48,
+          -280,
+          135,
           "#F24E1E",
-          undefined,
           false
         );
       });
     });
 
-    // STAGE 3D (2250ms): Hedy (I-beam) TYPES role tagline & reveals summary
-    after(2250, () => {
-      const roleSlot = measureSlot("hero-role", 0.15, 0.5);
+    // STAGE 3D (2180ms): Hedy types role tagline & drops bio summary
+    after(2180, () => {
+      const roleSlot = measureSlot("hero-role", 0.12, 0.5);
       if (roleSlot) {
         setCursor("hedy", {
           x: roleSlot.x,
           y: roleSlot.y,
+          visible: true,
+          scale: 1,
+          opacity: 1,
           tool: "ibeam",
+          syncMode: "spring",
         });
       }
       onSetHeroTyping({ roleCaretOn: true });
@@ -521,88 +626,58 @@ export function SwarmEngine({
       stepRole();
     });
 
-    // STAGE 3E (2600ms): Grab cursor drags dharamveer.json Spec Card in from bottom-right
-    after(2600, () => {
+    // STAGE 3E (2350ms): Ken drags dharamveer.json card across from right
+    after(2350, () => {
       dragPieceWithCursor(
         "ken",
         "heroSpec",
         "hero-spec",
+        290,
         140,
-        80,
         "#F59E0B",
-        undefined,
         true
       );
     });
 
-    // STAGE 3F (3150ms): Alan & Tim each drag in one Sticky Note!
-    after(3150, () => {
+    // STAGE 3F (2750ms): Alan & Tim drag both Sticky Notes up into place
+    after(2750, () => {
       dragPieceWithCursor(
         "alan",
         "heroNote1",
         "hero-note-1",
-        -100,
-        75,
+        -190,
+        190,
         "#10B981",
-        undefined,
         false
       );
-      after(200, () => {
+      after(180, () => {
         dragPieceWithCursor(
           "tim",
           "heroNote2",
           "hero-note-2",
-          100,
-          75,
+          210,
+          190,
           "#6366F1",
-          undefined,
           false
         );
       });
     });
 
-    // STAGE 4 (4400ms): Frame chrome & Top Toolbar glide in cleanly; Hero done!
-    after(4400, () => {
+    // STAGE 4 (4300ms): Frame & Toolbar land cleanly
+    after(4300, () => {
       builtSectionsRef.current.add("hero");
       onSetPiece("heroFrame", "landed");
       onSetToolbarVisible(true);
       onHighlightTarget(null);
-
-      // Keep 3 subtle Design Mode cursors resting peacefully in outer margins
-      const heroR = measureSlot("hero-frame", 0.96, 0.14);
-      const heroL = measureSlot("hero-frame", 0.03, 0.88);
-      setCursors((prev) => {
-        const next = { ...prev };
-        Object.keys(next).forEach((k) => {
-          next[k] = { ...next[k], visible: false, bubble: undefined, dragSynced: false };
-        });
-        if (heroR) {
-          next.maya = {
-            x: heroR.x,
-            y: heroR.y,
-            visible: true,
-            tool: "arrow",
-          };
-          next.grace = {
-            x: heroR.x - 10,
-            y: heroR.y + 130,
-            visible: true,
-            tool: "arrow",
-          };
-        }
-        if (heroL) {
-          next.linus = {
-            x: heroL.x,
-            y: heroL.y,
-            visible: true,
-            tool: "arrow",
-          };
-        }
-        return next;
-      });
     });
 
-    // SCROLL-TRIGGERED CENTER-SPLIT ASSEMBLY FOR LOWER SECTIONS
+    // STAGE 5 (4450ms): ALL 8 CURSORS FLY INTO RECYCLE BIN, THEN RECYCLE BIN DISAPPEARS!
+    sendCursorsToRecycleBin(
+      dharamveerData.swarmAgents.map((a) => a.id),
+      4450
+    );
+
+    // SCROLL-TRIGGERED SECTION EMERGENCE + DRAGS + RECYCLE BIN CLEANUP
     const root = rootRef.current;
     let observer: IntersectionObserver | null = null;
     if (root && typeof IntersectionObserver !== "undefined") {
@@ -622,16 +697,16 @@ export function SwarmEngine({
             agent: "ada",
             piece: "exp0",
             target: "exp-0",
-            dx: -110,
-            dy: 55,
+            dx: -240,
+            dy: 90,
             color: "#F24E1E",
           },
           {
             agent: "linus",
             piece: "exp1",
             target: "exp-1",
-            dx: 110,
-            dy: 55,
+            dx: 240,
+            dy: 90,
             color: "#0D99FF",
           },
         ],
@@ -640,32 +715,32 @@ export function SwarmEngine({
             agent: "maya",
             piece: "proj0",
             target: "proj-0",
-            dx: -110,
-            dy: -45,
+            dx: -240,
+            dy: -80,
             color: "#E8467C",
           },
           {
             agent: "linus",
             piece: "proj1",
             target: "proj-1",
-            dx: 110,
-            dy: -45,
+            dx: 240,
+            dy: -80,
             color: "#0D99FF",
           },
           {
             agent: "grace",
             piece: "proj2",
             target: "proj-2",
-            dx: -110,
-            dy: 65,
+            dx: -240,
+            dy: 110,
             color: "#7C3AED",
           },
           {
             agent: "alan",
             piece: "proj3",
             target: "proj-3",
-            dx: 110,
-            dy: 65,
+            dx: 240,
+            dy: 110,
             color: "#10B981",
           },
         ],
@@ -674,24 +749,24 @@ export function SwarmEngine({
             agent: "ken",
             piece: "skillLc",
             target: "skill-lc",
-            dx: -110,
-            dy: 45,
+            dx: -240,
+            dy: 85,
             color: "#F59E0B",
           },
           {
             agent: "hedy",
             piece: "skillStack",
             target: "skill-stack",
-            dx: 110,
-            dy: 45,
+            dx: 240,
+            dy: 85,
             color: "#06B6D4",
           },
           {
             agent: "maya",
             piece: "skillEdu",
             target: "skill-edu",
-            dx: -80,
-            dy: 70,
+            dx: -180,
+            dy: 130,
             color: "#E8467C",
           },
           {
@@ -699,15 +774,15 @@ export function SwarmEngine({
             piece: "skillAwards",
             target: "skill-awards",
             dx: 0,
-            dy: 80,
+            dy: 150,
             color: "#F24E1E",
           },
           {
             agent: "tim",
             piece: "skillCerts",
             target: "skill-certs",
-            dx: 80,
-            dy: 70,
+            dx: 180,
+            dy: 130,
             color: "#6366F1",
           },
         ],
@@ -716,16 +791,16 @@ export function SwarmEngine({
             agent: "maya",
             piece: "contactInfo",
             target: "contact-info",
-            dx: -100,
-            dy: 50,
+            dx: -220,
+            dy: 90,
             color: "#E8467C",
           },
           {
             agent: "linus",
             piece: "contactForm",
             target: "contact-form",
-            dx: 100,
-            dy: 50,
+            dx: 220,
+            dy: 90,
             color: "#0D99FF",
           },
         ],
@@ -746,17 +821,19 @@ export function SwarmEngine({
         const sx = secCenter?.x ?? cx;
         const sy = secCenter?.y ?? cy + 400;
 
-        // 1 cursor lands at section center -> splits into the section's worker cursors
+        // 1 cursor lands at section center -> all worker cursors emerge out of it!
         setCursor("origin", {
           x: sx,
           y: sy,
           visible: true,
+          scale: 1,
+          opacity: 1,
           tool: "arrow",
+          syncMode: "spring",
         });
 
         after(260, () => {
           spawnRipple(sx, sy, "#0D99FF", true);
-          setCursor("origin", { visible: false });
           onSetPiece(headerPieceFor[secId], "landed");
 
           const recipe = sectionRecipes[secId];
@@ -765,14 +842,17 @@ export function SwarmEngine({
               x: sx,
               y: sy,
               visible: true,
+              scale: 0.25,
+              opacity: 0.95,
               tool: "grab",
-              dragSynced: false,
+              syncMode: "emerge",
             });
           });
 
-          after(80, () => {
+          after(110, () => {
+            setCursor("origin", { visible: false, scale: 0.3, opacity: 0 });
             recipe.forEach((item, idx) => {
-              after(idx * 90, () => {
+              after(idx * 70, () => {
                 dragPieceWithCursor(
                   item.agent,
                   item.piece,
@@ -780,11 +860,17 @@ export function SwarmEngine({
                   item.dx,
                   item.dy,
                   item.color,
-                  undefined,
                   idx < 2
                 );
               });
             });
+
+            // Once all cards in this section are dropped, swallow cursors into Recycle Bin -> vanish!
+            const finishDelay = recipe.length * 70 + 1450;
+            sendCursorsToRecycleBin(
+              recipe.map((r) => r.agent),
+              finishDelay
+            );
           });
         });
       };
@@ -819,199 +905,252 @@ export function SwarmEngine({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buildRunId, cursorsEnabled, prefersReducedMotion]);
 
-  const handleChatSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = chatText.trim();
-    if (trimmed) {
-      setPinnedMessage(trimmed);
-      if (visitorMouse.active) {
-        spawnRipple(visitorMouse.x, visitorMouse.y, "#0D99FF");
-      }
-      window.setTimeout(() => {
-        setPinnedMessage((cur) => (cur === trimmed ? null : cur));
-      }, 4200);
-    }
-    setChatText("");
-    onCloseChat();
-  };
-
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-40 overflow-hidden"
-    >
-      {/* Dynamic Snap Guides & Dimensions */}
-      <svg className="absolute inset-0 h-full w-full overflow-visible">
-        {guides.map((g) => (
-          <g key={g.id}>
+    <>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-40 overflow-hidden"
+      >
+        {/* Vector Emergence & Drag Trajectory Dashed Trails + Alignment Guides */}
+        <svg className="absolute inset-0 h-full w-full overflow-visible">
+          {trails.map((t) => (
             <line
-              x1={g.x}
-              y1={Math.max(0, g.y - 40)}
-              x2={g.x}
-              y2={g.y + g.h + 24}
-              stroke={g.color}
-              strokeWidth="1"
-              strokeDasharray="3 3"
+              key={t.id}
+              x1={t.x1}
+              y1={t.y1}
+              x2={t.x2}
+              y2={t.y2}
+              stroke={t.color}
+              strokeWidth="1.6"
+              strokeDasharray="5 5"
               opacity="0.55"
             />
-            <line
-              x1={Math.max(0, g.x - 40)}
-              y1={g.y}
-              x2={g.x + g.w + 24}
-              y2={g.y}
-              stroke={g.color}
-              strokeWidth="1"
-              strokeDasharray="3 3"
-              opacity="0.55"
-            />
-            <rect
-              x={g.x}
-              y={g.y}
-              width={g.w}
-              height={g.h}
-              rx="12"
-              fill="none"
-              stroke={g.color}
-              strokeWidth="1.5"
-            />
-            {g.showDims && (
-              <>
-                <rect
-                  x={g.x + g.w / 2 - 34}
-                  y={g.y + g.h + 4}
-                  width="68"
-                  height="18"
-                  rx="4"
-                  fill={g.color}
-                />
-                <text
-                  x={g.x + g.w / 2}
-                  y={g.y + g.h + 17}
-                  fill="#FFFFFF"
-                  fontSize="11"
-                  fontFamily="monospace"
-                  textAnchor="middle"
-                >
-                  {g.w}×{g.h}
-                </text>
-              </>
-            )}
-          </g>
-        ))}
-      </svg>
+          ))}
 
-      {/* Click & Split Ping Ripples */}
-      <AnimatePresence>
-        {ripples.map((r) => (
-          <motion.span
-            key={r.id}
-            initial={{ opacity: 0.8, scale: 0.2 }}
-            animate={{ opacity: 0, scale: r.large ? 4.4 : 2.5 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: r.large ? 0.85 : 0.6, ease: "easeOut" }}
-            style={{
-              left: r.x - 16,
-              top: r.y - 16,
-              borderColor: r.color,
-            }}
-            className="absolute h-8 w-8 rounded-full border-2"
-          />
-        ))}
-      </AnimatePresence>
-
-      {/* Solo Origin Cursor + 8 Split Collaborator Cursors */}
-      {cursorsEnabled &&
-        !prefersReducedMotion &&
-        [SOLO_ORIGIN, ...dharamveerData.swarmAgents].map((agent) => {
-          const pose = cursors[agent.id];
-          if (!pose?.visible) return null;
-
-          return (
-            <motion.div
-              key={agent.id}
-              initial={{ opacity: 0, scale: 0.45, x: pose.x, y: pose.y }}
-              animate={{
-                opacity: 1,
-                scale: 1,
-                x: pose.x,
-                y: pose.y,
-              }}
-              transition={
-                pose.dragSynced
-                  ? {
-                      duration: 0.92,
-                      ease: [0.22, 1, 0.36, 1],
-                    }
-                  : {
-                      x: { type: "spring", stiffness: 150, damping: 20, mass: 0.65 },
-                      y: { type: "spring", stiffness: 150, damping: 20, mass: 0.65 },
-                      scale: { type: "spring", stiffness: 280, damping: 20 },
-                      opacity: { duration: 0.18 },
-                    }
-              }
-              className="absolute top-0 left-0 will-change-transform"
-            >
-              <SwarmCursorIcon tool={pose.tool} color={agent.color} />
-            </motion.div>
-          );
-        })}
-
-      {/* Visitor Interactive Cursor Chat (`/` shortcut) */}
-      {visitorMouse.active && (chatOpen || pinnedMessage) && (
-        <motion.div
-          animate={{ x: visitorMouse.x + 14, y: visitorMouse.y + 14 }}
-          transition={{ type: "spring", stiffness: 520, damping: 34, mass: 0.3 }}
-          className="absolute top-0 left-0 z-50 will-change-transform"
-        >
-          {chatOpen ? (
-            <form
-              onSubmit={handleChatSubmit}
-              className="pointer-events-auto flex items-center gap-1.5 rounded-full rounded-tl-sm bg-[#0D99FF] px-3 py-1.5 text-xs text-white shadow-xl"
-            >
-              <span className="font-semibold text-white/90">You:</span>
-              <input
-                ref={chatInputRef}
-                value={chatText}
-                onChange={(e) => setChatText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    setChatText("");
-                    onCloseChat();
-                  }
-                }}
-                placeholder="Type a note... (Enter)"
-                maxLength={48}
-                className="w-40 bg-transparent text-xs text-white placeholder:text-white/75 focus:outline-none"
+          {guides.map((g) => (
+            <g key={g.id}>
+              <line
+                x1={g.x}
+                y1={Math.max(0, g.y - 40)}
+                x2={g.x}
+                y2={g.y + g.h + 24}
+                stroke={g.color}
+                strokeWidth="1"
+                strokeDasharray="3 3"
+                opacity="0.55"
               />
-            </form>
-          ) : (
-            pinnedMessage && (
-              <div className="rounded-full rounded-tl-sm bg-[#0D99FF] px-3 py-1 text-xs font-medium text-white shadow-lg whitespace-nowrap">
-                You: {pinnedMessage}
-              </div>
-            )
-          )}
-        </motion.div>
-      )}
-    </div>
+              <line
+                x1={Math.max(0, g.x - 40)}
+                y1={g.y}
+                x2={g.x + g.w + 24}
+                y2={g.y}
+                stroke={g.color}
+                strokeWidth="1"
+                strokeDasharray="3 3"
+                opacity="0.55"
+              />
+              <rect
+                x={g.x}
+                y={g.y}
+                width={g.w}
+                height={g.h}
+                rx="12"
+                fill="none"
+                stroke={g.color}
+                strokeWidth="1.5"
+              />
+              {g.showDims && (
+                <>
+                  <rect
+                    x={g.x + g.w / 2 - 34}
+                    y={g.y + g.h + 4}
+                    width="68"
+                    height="18"
+                    rx="4"
+                    fill={g.color}
+                  />
+                  <text
+                    x={g.x + g.w / 2}
+                    y={g.y + g.h + 17}
+                    fill="#FFFFFF"
+                    fontSize="11"
+                    fontFamily="monospace"
+                    textAnchor="middle"
+                  >
+                    {g.w}×{g.h}
+                  </text>
+                </>
+              )}
+            </g>
+          ))}
+        </svg>
+
+        {/* Center Split & Drop Ping Ripples */}
+        <AnimatePresence>
+          {ripples.map((r) => (
+            <motion.span
+              key={r.id}
+              initial={{ opacity: 0.85, scale: 0.2 }}
+              animate={{ opacity: 0, scale: r.large ? 5.2 : 2.6 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: r.large ? 0.85 : 0.6, ease: "easeOut" }}
+              style={{
+                left: r.x - 16,
+                top: r.y - 16,
+                borderColor: r.color,
+              }}
+              className="absolute h-8 w-8 rounded-full border-2"
+            />
+          ))}
+        </AnimatePresence>
+
+        {/* Nameless Colored Cursors */}
+        {cursorsEnabled &&
+          !prefersReducedMotion &&
+          [SOLO_ORIGIN, ...dharamveerData.swarmAgents].map((agent) => {
+            const pose = cursors[agent.id];
+            if (!pose?.visible) return null;
+
+            const transition =
+              pose.syncMode === "drag"
+                ? { duration: 1.05, ease: [0.2, 0.95, 0.3, 1] as const }
+                : pose.syncMode === "bin"
+                  ? { duration: 0.45, ease: [0.4, 0, 0.85, 0.6] as const }
+                  : pose.syncMode === "emerge"
+                    ? {
+                        type: "spring" as const,
+                        stiffness: 185,
+                        damping: 18,
+                        mass: 0.55,
+                      }
+                    : {
+                        x: {
+                          type: "spring" as const,
+                          stiffness: 165,
+                          damping: 20,
+                          mass: 0.6,
+                        },
+                        y: {
+                          type: "spring" as const,
+                          stiffness: 165,
+                          damping: 20,
+                          mass: 0.6,
+                        },
+                        scale: { duration: 0.2 },
+                        opacity: { duration: 0.2 },
+                      };
+
+            return (
+              <motion.div
+                key={agent.id}
+                initial={{
+                  opacity: 0,
+                  scale: 0.2,
+                  x: pose.x,
+                  y: pose.y,
+                }}
+                animate={{
+                  opacity: pose.opacity,
+                  scale: pose.scale,
+                  x: pose.x,
+                  y: pose.y,
+                }}
+                transition={transition}
+                className="absolute top-0 left-0 will-change-transform"
+              >
+                <SwarmCursorIcon tool={pose.tool} color={agent.color} />
+              </motion.div>
+            );
+          })}
+      </div>
+
+      {/* Animated Recycle Bin Finale (swallows all cursors, then vanishes) */}
+      <AnimatePresence>
+        {binPhase !== "hidden" && (
+          <motion.div
+            ref={binRef}
+            data-recycle-bin
+            aria-hidden="true"
+            initial={{ opacity: 0, scale: 0.35, y: 24 }}
+            animate={
+              binPhase === "closing"
+                ? { opacity: 0, scale: 0.2, y: 18 }
+                : {
+                    opacity: 1,
+                    scale: binPulseTick > 0 ? [1, 1.12, 1] : 1,
+                    y: 0,
+                  }
+            }
+            exit={{ opacity: 0, scale: 0.2, y: 18 }}
+            transition={{ type: "spring", stiffness: 320, damping: 20 }}
+            className="pointer-events-none fixed right-6 bottom-6 z-50 flex h-16 w-16 items-center justify-center rounded-2xl border border-zinc-200/90 bg-white/95 shadow-2xl backdrop-blur-md"
+          >
+            <RecycleBinIcon
+              lidOpen={binPhase === "open" || binPhase === "swallowing"}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+function RecycleBinIcon({ lidOpen }: { lidOpen: boolean }) {
+  return (
+    <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+      {/* Hinged Lid */}
+      <motion.g
+        animate={lidOpen ? { rotate: -26, y: -3, x: -2 } : { rotate: 0, y: 0, x: 0 }}
+        transition={{ type: "spring", stiffness: 320, damping: 18 }}
+        style={{ originX: "9px", originY: "11px" }}
+      >
+        <path
+          d="M14 7.5C14 6.67 14.67 6 15.5 6H20.5C21.33 6 22 6.67 22 7.5V9.5H14V7.5Z"
+          stroke="#121417"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M8 9.5H28"
+          stroke="#121417"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+      </motion.g>
+
+      {/* Bin Body */}
+      <path
+        d="M10.5 11.5H25.5L24.1 27.6C23.98 28.95 22.85 30 21.5 30H14.5C13.15 30 12.02 28.95 11.9 27.6L10.5 11.5Z"
+        fill="#F4F6FA"
+        stroke="#121417"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M15 16V25M18 16V25M21 16V25"
+        stroke="#0D99FF"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }
 
 function SwarmCursorIcon({ tool, color }: { tool: CursorTool; color: string }) {
   return (
     <svg
-      width="21"
-      height="21"
+      width="22"
+      height="22"
       viewBox="0 0 24 24"
       fill="none"
-      className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.22)]"
+      className="drop-shadow-[0_2px_5px_rgba(0,0,0,0.24)]"
     >
       {tool === "cross" && (
         <>
           <path
             d="M12 3V21M3 12H21"
             stroke={color}
-            strokeWidth="2.1"
+            strokeWidth="2.2"
             strokeLinecap="round"
           />
           <circle
@@ -1028,7 +1167,7 @@ function SwarmCursorIcon({ tool, color }: { tool: CursorTool; color: string }) {
         <path
           d="M8 4H16M8 20H16M12 4V20"
           stroke={color}
-          strokeWidth="2.1"
+          strokeWidth="2.2"
           strokeLinecap="round"
         />
       )}
@@ -1037,7 +1176,7 @@ function SwarmCursorIcon({ tool, color }: { tool: CursorTool; color: string }) {
           d="M4 20L8.2 18.8L19 8L16 5L5.2 15.8L4 20Z"
           fill={color}
           stroke="#FFFFFF"
-          strokeWidth="1.4"
+          strokeWidth="1.5"
           strokeLinejoin="round"
         />
       )}
@@ -1046,7 +1185,7 @@ function SwarmCursorIcon({ tool, color }: { tool: CursorTool; color: string }) {
           d="M9 11.5V6.5a1.2 1.2 0 0 1 2.4 0v4m0-2.5V5.5a1.2 1.2 0 0 1 2.4 0V11m0-2.2V6.8a1.2 1.2 0 0 1 2.4 0v5.7m0-3.2a1.2 1.2 0 0 1 2.3.5v4.4a5.2 5.2 0 0 1-5.2 5.3h-1.2a4.6 4.6 0 0 1-4-2.3l-1.9-3.2a1.2 1.2 0 0 1 2-1.3L9 14"
           fill="#FFFFFF"
           stroke={color}
-          strokeWidth="1.65"
+          strokeWidth="1.75"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -1056,7 +1195,7 @@ function SwarmCursorIcon({ tool, color }: { tool: CursorTool; color: string }) {
           d="M4.6 3.9C4.2 3.1 4.9 2.4 5.7 2.8L20.6 9.4C21.5 9.8 21.4 11.1 20.4 11.3L13.9 12.9C13.4 13 13 13.4 12.9 13.9L11.3 20.4C11.1 21.4 9.8 21.5 9.4 20.6L4.6 3.9Z"
           fill={color}
           stroke="#FFFFFF"
-          strokeWidth="1.6"
+          strokeWidth="1.65"
           strokeLinejoin="round"
         />
       )}

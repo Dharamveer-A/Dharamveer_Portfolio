@@ -38,7 +38,7 @@ export function ExperienceSection() {
         <div className="grid gap-5 md:grid-cols-2">
           {dharamveerData.experiences.map((exp, idx) => {
             const pieceId = idx === 0 ? "exp0" : "exp1";
-            const dx = idx === 0 ? "-110px" : "110px";
+            const dx = idx === 0 ? "-240px" : "240px";
 
             return (
               <div key={exp.id} data-cursor-target={`exp-${idx}`}>
@@ -47,8 +47,8 @@ export function ExperienceSection() {
                   style={
                     {
                       "--dx": dx,
-                      "--dy": "55px",
-                      "--rot": idx === 0 ? "-1.5deg" : "1.5deg",
+                      "--dy": "90px",
+                      "--rot": idx === 0 ? "-3deg" : "3deg",
                     } as React.CSSProperties
                   }
                   className="drag-piece group/card relative flex h-full flex-col justify-between rounded-xl border border-zinc-200/90 bg-[#FCFCFE] p-5 sm:p-6 hover:border-[#0D99FF] hover:bg-white"

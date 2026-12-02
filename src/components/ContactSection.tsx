@@ -50,9 +50,9 @@ export function ContactSection() {
             data-piece={pieces.contactInfo}
             style={
               {
-                "--dx": "-100px",
-                "--dy": "50px",
-                "--rot": "-1deg",
+                "--dx": "-220px",
+                "--dy": "90px",
+                "--rot": "-2.5deg",
               } as React.CSSProperties
             }
             className="drag-piece flex h-full flex-col justify-between"
@@ -146,9 +146,9 @@ export function ContactSection() {
             data-piece={pieces.contactForm}
             style={
               {
-                "--dx": "100px",
-                "--dy": "50px",
-                "--rot": "1deg",
+                "--dx": "220px",
+                "--dy": "90px",
+                "--rot": "2.5deg",
               } as React.CSSProperties
             }
             data-no-ping

@@ -191,7 +191,7 @@ export function PortfolioShell() {
             type="button"
             onClick={handleInstantFinish}
             data-no-ping
-            className="fixed right-5 bottom-5 z-50 rounded-full border border-zinc-200 bg-white/90 px-3.5 py-1.5 font-mono text-xs font-medium text-zinc-700 shadow-md backdrop-blur-sm transition-colors hover:border-[#0D99FF] hover:text-[#0D99FF]"
+            className="fixed top-5 right-5 z-50 rounded-full border border-zinc-200 bg-white/90 px-3.5 py-1.5 font-mono text-xs font-medium text-zinc-700 shadow-md backdrop-blur-sm transition-colors hover:border-[#0D99FF] hover:text-[#0D99FF]"
           >
             Skip intro (Esc)
           </button>

@@ -64,9 +64,9 @@ export function HeroSection() {
                 data-piece={pieces.heroBadge}
                 style={
                   {
-                    "--dx": "0px",
-                    "--dy": "-16px",
-                    "--rot": "0deg",
+                    "--dx": "-220px",
+                    "--dy": "-110px",
+                    "--rot": "-5deg",
                   } as React.CSSProperties
                 }
                 className="drag-piece mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-1 text-xs font-medium text-emerald-800"
@@ -163,9 +163,9 @@ export function HeroSection() {
               data-piece={pieces.heroCta}
               style={
                 {
-                  "--dx": "-105px",
-                  "--dy": "48px",
-                  "--rot": "0deg",
+                  "--dx": "-280px",
+                  "--dy": "135px",
+                  "--rot": "-4deg",
                 } as React.CSSProperties
               }
               className="drag-piece flex flex-wrap items-center gap-2.5"
@@ -249,9 +249,9 @@ export function HeroSection() {
               data-piece={pieces.heroPhoto}
               style={
                 {
-                  "--dx": "170px",
-                  "--dy": "-85px",
-                  "--rot": "5deg",
+                  "--dx": "320px",
+                  "--dy": "-140px",
+                  "--rot": "8deg",
                 } as React.CSSProperties
               }
               className="drag-piece group/card relative overflow-hidden rounded-xl border border-zinc-200 bg-white p-2.5 shadow-sm hover:border-[#0D99FF]"
@@ -308,9 +308,9 @@ export function HeroSection() {
               data-piece={pieces.heroSpec}
               style={
                 {
-                  "--dx": "140px",
-                  "--dy": "80px",
-                  "--rot": "-2deg",
+                  "--dx": "290px",
+                  "--dy": "140px",
+                  "--rot": "-4deg",
                 } as React.CSSProperties
               }
               className="drag-piece group/card relative cursor-grab active:cursor-grabbing rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm hover:border-[#0D99FF]"
@@ -345,7 +345,7 @@ export function HeroSection() {
             {stickyNotes.map((note, idx) => {
               const pieceId = idx === 0 ? "heroNote1" : "heroNote2";
               const targetAttr = idx === 0 ? "hero-note-1" : "hero-note-2";
-              const dx = idx === 0 ? "-100px" : "100px";
+              const dx = idx === 0 ? "-190px" : "210px";
 
               return (
                 <div key={note.id} data-cursor-target={targetAttr}>
@@ -361,8 +361,8 @@ export function HeroSection() {
                         backgroundColor: note.bg,
                         borderColor: note.border,
                         "--dx": dx,
-                        "--dy": "75px",
-                        "--rot": `${note.rotate}deg`,
+                        "--dy": "190px",
+                        "--rot": idx === 0 ? "-6deg" : "6deg",
                       } as React.CSSProperties
                     }
                     className="drag-piece cursor-grab active:cursor-grabbing rounded-lg border-b-2 p-3 text-xs text-zinc-900 shadow-sm"

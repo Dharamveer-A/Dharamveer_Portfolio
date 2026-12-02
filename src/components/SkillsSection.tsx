@@ -36,9 +36,9 @@ export function SkillsSection() {
               data-piece={pieces.skillLc}
               style={
                 {
-                  "--dx": "-110px",
-                  "--dy": "45px",
-                  "--rot": "-1.5deg",
+                  "--dx": "-240px",
+                  "--dy": "85px",
+                  "--rot": "-3deg",
                 } as React.CSSProperties
               }
               className="drag-piece flex h-full flex-col justify-between rounded-xl border border-zinc-200 bg-[#FAFAFC] p-5"
@@ -151,9 +151,9 @@ export function SkillsSection() {
               data-piece={pieces.skillStack}
               style={
                 {
-                  "--dx": "110px",
-                  "--dy": "45px",
-                  "--rot": "1.5deg",
+                  "--dx": "240px",
+                  "--dy": "85px",
+                  "--rot": "3deg",
                 } as React.CSSProperties
               }
               className="drag-piece grid h-full gap-4 sm:grid-cols-3"
@@ -199,9 +199,9 @@ export function SkillsSection() {
               data-piece={pieces.skillEdu}
               style={
                 {
-                  "--dx": "-80px",
-                  "--dy": "70px",
-                  "--rot": "-1.5deg",
+                  "--dx": "-180px",
+                  "--dy": "130px",
+                  "--rot": "-2.5deg",
                 } as React.CSSProperties
               }
               className="drag-piece h-full rounded-xl border border-zinc-200 bg-[#FCFCFE] p-5"
@@ -235,7 +235,7 @@ export function SkillsSection() {
               style={
                 {
                   "--dx": "0px",
-                  "--dy": "80px",
+                  "--dy": "150px",
                   "--rot": "0deg",
                 } as React.CSSProperties
               }
@@ -272,9 +272,9 @@ export function SkillsSection() {
               data-piece={pieces.skillCerts}
               style={
                 {
-                  "--dx": "80px",
-                  "--dy": "70px",
-                  "--rot": "1.5deg",
+                  "--dx": "180px",
+                  "--dy": "130px",
+                  "--rot": "2.5deg",
                 } as React.CSSProperties
               }
               className="drag-piece flex h-full flex-col justify-between rounded-xl border border-zinc-200 bg-[#FCFCFE] p-5"
