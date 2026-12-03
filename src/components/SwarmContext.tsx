@@ -82,11 +82,13 @@ export function TypedText({
   text,
   className = "",
   highlight = false,
+  growOnType = false,
 }: {
   id: string;
   text: string;
   className?: string;
   highlight?: boolean;
+  growOnType?: boolean;
 }) {
   const { cursorsEnabled, instantMode, typedValues, activeCarets } = useSwarm();
 
@@ -96,9 +98,21 @@ export function TypedText({
 
   const current = typedValues[id] ?? "";
   const showCaret = Boolean(activeCarets[id]);
+  const progress = text.length > 0 ? Math.min(1, current.length / text.length) : 1;
+  const growScale = growOnType ? 0.72 + 0.28 * progress : 1;
 
   return (
-    <span className={className}>
+    <span
+      className={`${className} ${growOnType ? "inline-block transition-transform duration-100 ease-out" : ""}`}
+      style={
+        growOnType
+          ? {
+              transform: `scale(${growScale.toFixed(3)})`,
+              transformOrigin: "left center",
+            }
+          : undefined
+      }
+    >
       <span
         className={`rounded px-0.5 transition-colors duration-200 ${
           highlight ? "bg-sky-400/25" : "bg-transparent"

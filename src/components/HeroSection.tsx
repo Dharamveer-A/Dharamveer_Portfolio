@@ -73,7 +73,7 @@ export function HeroSection() {
                 </p>
 
                 <h1 className="min-h-[1.18em] text-3xl font-bold tracking-[-0.03em] text-white sm:text-5xl">
-                  <TypedText id="hero-name" text={profile.name} />
+                  <TypedText id="hero-name" text={profile.name} growOnType />
                 </h1>
 
                 <svg

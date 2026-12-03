@@ -62,20 +62,29 @@ body {
   }
 }
 
-/* Elements wait invisibly until picked up & dragged from off-display */
+/* Elements remain hidden on the blank canvas until Swarm Rebuild draws them */
 [data-swarm-active="true"] [data-drag-el][data-built="false"] {
   opacity: 0;
   pointer-events: none;
 }
 
-[data-drag-el] {
-  will-change: transform, opacity;
+[data-swarm-active="true"] [data-drag-el] {
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity, clip-path;
 }
 
-[data-drag-el][data-dragging="true"] {
-  box-shadow:
-    0 0 0 2px rgba(56, 189, 248, 0.58),
-    0 28px 60px -12px rgba(0, 0, 0, 0.85) !important;
+[data-swarm-active="true"] [data-drag-el][data-built="sweeping"] {
+  opacity: 1;
+  animation: swarm-reveal-sweep 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes swarm-reveal-sweep {
+  from {
+    clip-path: inset(0 0 100% 0 round 12px);
+  }
+  to {
+    clip-path: inset(0 0 0% 0 round 12px);
+  }
 }
 
 .swarm-pen-path {

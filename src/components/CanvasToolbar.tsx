@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import {
-  CheckCheck,
   Menu,
   MousePointer2,
   Pause,
@@ -15,10 +14,8 @@ import { dharamveerData } from "@/data/portfolio";
 interface CanvasToolbarProps {
   chromeVisible: boolean;
   cursorsEnabled: boolean;
-  allBuilt: boolean;
   onToggleCursors: () => void;
   onReplayBuild: () => void;
-  onInstantFinish: () => void;
 }
 
 const NAV_LINKS = [
@@ -32,10 +29,8 @@ const NAV_LINKS = [
 export function CanvasToolbar({
   chromeVisible,
   cursorsEnabled,
-  allBuilt,
   onToggleCursors,
   onReplayBuild,
-  onInstantFinish,
 }: CanvasToolbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -97,23 +92,11 @@ export function CanvasToolbar({
               data-built="false"
               className="flex items-center gap-1.5 sm:gap-2 shrink-0"
             >
-              {!allBuilt && (
-                <button
-                  type="button"
-                  onClick={onInstantFinish}
-                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-xl bg-sky-400 px-2.5 py-1.5 text-xs font-semibold text-slate-950 shadow-[0_0_14px_rgba(56,189,248,0.4)] hover:bg-sky-300"
-                  title="Instant Finish"
-                >
-                  <CheckCheck className="h-3.5 w-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Instant Finish</span>
-                </button>
-              )}
-
               <button
                 type="button"
                 onClick={onReplayBuild}
                 className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/50 hover:bg-white/10 hover:text-white"
-                title="Replay animation"
+                title="Replay Swarm Rebuild (R)"
               >
                 <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                 <span className="hidden sm:inline">Replay</span>
