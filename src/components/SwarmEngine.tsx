@@ -49,6 +49,7 @@ interface SwarmEngineProps {
   onSetLeetcodeCount: (count: number) => void;
   onHighlightTarget: (highlight: CursorHighlightEvent | null) => void;
   onPointerCoords: (coords: { x: number; y: number }) => void;
+  onSwarmComplete?: () => void;
 }
 
 const SOLO_ORIGIN = { id: "origin", color: "#38BDF8" };
@@ -59,41 +60,123 @@ const ARROW_SWARM = [
   { id: "kai", color: "#2DD4BF" },
 ];
 
+const SVG_NS = "http://www.w3.org/2000/svg";
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const clamp = (v: number, min: number, max: number) =>
   Math.max(min, Math.min(max, v));
 
-function evalCatmullRom(
-  pts: Array<{ x: number; y: number }>,
-  t: number
-): { x: number; y: number } {
-  const n = pts.length - 1;
-  const scaled = clamp(t, 0, 1) * n;
-  const i = Math.min(Math.floor(scaled), n - 1);
-  const localT = scaled - i;
+interface Point2D {
+  x: number;
+  y: number;
+}
 
-  const p0 = pts[Math.max(0, i - 1)];
-  const p1 = pts[i];
-  const p2 = pts[Math.min(n, i + 1)];
-  const p3 = pts[Math.min(n, i + 2)];
+/**
+ * Converts waypoints into strictly horizontal (left/right) & vertical (up/down)
+ * staircase legs so cursors and footstep paths never cut diagonally across the screen.
+ */
+function buildOrthogonalPath(
+  waypoints: Point2D[],
+  horizontalFirst = false
+): Point2D[] {
+  if (waypoints.length <= 1) return waypoints;
+  const out: Point2D[] = [
+    { x: Math.round(waypoints[0].x), y: Math.round(waypoints[0].y) },
+  ];
+  let horiz = horizontalFirst;
 
-  const t2 = localT * localT;
-  const t3 = t2 * localT;
+  for (let i = 1; i < waypoints.length; i++) {
+    const prev = out[out.length - 1];
+    const next = {
+      x: Math.round(waypoints[i].x),
+      y: Math.round(waypoints[i].y),
+    };
+    const dx = next.x - prev.x;
+    const dy = next.y - prev.y;
 
-  const x =
-    0.5 *
-    (2 * p1.x +
-      (-p0.x + p2.x) * localT +
-      (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
-      (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
-  const y =
-    0.5 *
-    (2 * p1.y +
-      (-p0.y + p2.y) * localT +
-      (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
-      (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);
+    if (dx === 0 && dy === 0) continue;
 
-  return { x, y };
+    if (dx !== 0 && dy !== 0) {
+      if (Math.abs(dx) > 220 && Math.abs(dy) > 220) {
+        const midX = Math.round(prev.x + dx * (horiz ? 0.56 : 0.42));
+        const midY = Math.round(prev.y + dy * (horiz ? 0.42 : 0.58));
+        if (horiz) {
+          out.push({ x: midX, y: prev.y });
+          out.push({ x: midX, y: midY });
+          out.push({ x: next.x, y: midY });
+        } else {
+          out.push({ x: prev.x, y: midY });
+          out.push({ x: midX, y: midY });
+          out.push({ x: midX, y: next.y });
+        }
+      } else if (horiz) {
+        out.push({ x: next.x, y: prev.y });
+      } else {
+        out.push({ x: prev.x, y: next.y });
+      }
+      horiz = !horiz;
+    }
+    out.push(next);
+  }
+  return out;
+}
+
+/**
+ * Evaluates a point and exact SVG prefix path along an orthogonal Up/Down/Left/Right
+ * polyline so 90-degree corners are preserved cleanly in footstep trails.
+ */
+function computeOrthoPrefix(
+  pts: Point2D[],
+  t: number,
+  offsetX = 5,
+  offsetY = 5
+): { pos: Point2D; prefixCmds: string[] } {
+  if (pts.length === 0) {
+    return { pos: { x: 0, y: 0 }, prefixCmds: [] };
+  }
+  if (pts.length === 1) {
+    return {
+      pos: pts[0],
+      prefixCmds: [
+        `M ${Math.round(pts[0].x + offsetX)} ${Math.round(pts[0].y + offsetY)}`,
+      ],
+    };
+  }
+
+  const cumLen: number[] = [0];
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) {
+    total +=
+      Math.abs(pts[i].x - pts[i - 1].x) + Math.abs(pts[i].y - pts[i - 1].y);
+    cumLen.push(total);
+  }
+
+  const cmds: string[] = [
+    `M ${Math.round(pts[0].x + offsetX)} ${Math.round(pts[0].y + offsetY)}`,
+  ];
+  if (total === 0) {
+    return { pos: pts[pts.length - 1], prefixCmds: cmds };
+  }
+
+  const target = clamp(t, 0, 1) * total;
+  for (let i = 1; i < pts.length; i++) {
+    if (target >= cumLen[i]) {
+      cmds.push(
+        `L ${Math.round(pts[i].x + offsetX)} ${Math.round(pts[i].y + offsetY)}`
+      );
+      if (i === pts.length - 1) {
+        return { pos: pts[i], prefixCmds: cmds };
+      }
+    } else {
+      const segLen = cumLen[i] - cumLen[i - 1];
+      const localT =
+        segLen > 0 ? clamp((target - cumLen[i - 1]) / segLen, 0, 1) : 1;
+      const px = pts[i - 1].x + (pts[i].x - pts[i - 1].x) * localT;
+      const py = pts[i - 1].y + (pts[i].y - pts[i - 1].y) * localT;
+      cmds.push(`L ${Math.round(px + offsetX)} ${Math.round(py + offsetY)}`);
+      return { pos: { x: px, y: py }, prefixCmds: cmds };
+    }
+  }
+  return { pos: pts[pts.length - 1], prefixCmds: cmds };
 }
 
 function easeInOutQuad(t: number): number {
@@ -120,6 +203,7 @@ export function SwarmEngine({
   onSetLeetcodeCount,
   onHighlightTarget,
   onPointerCoords,
+  onSwarmComplete,
 }: SwarmEngineProps) {
   const prefersReducedMotion = useReducedMotion();
   const [guides, setGuides] = useState<GuideRect[]>([]);
@@ -129,11 +213,10 @@ export function SwarmEngine({
 
   const cursorRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const cursorPoses = useRef<Record<string, CursorDomPose>>({});
-  const tetherLines = useRef<Record<string, SVGLineElement | null>>({});
+  const footstepGroupRef = useRef<SVGGElement | null>(null);
   const binRef = useRef<HTMLDivElement | null>(null);
   const seqRef = useRef(1);
   const activeRafs = useRef<Set<number>>(new Set());
-  const builtSections = useRef<Set<SectionId>>(new Set());
 
   useEffect(() => {
     const handleMove = (e: MouseEvent) => {
@@ -165,9 +248,13 @@ export function SwarmEngine({
   const hideAllCursorsDom = () => {
     [SOLO_ORIGIN.id, ...ARROW_SWARM.map((a) => a.id)].forEach((id) => {
       applyCursorDom(id, { visible: false, opacity: 0, scale: 0.25 });
-      const line = tetherLines.current[id];
-      if (line) line.setAttribute("opacity", "0");
     });
+  };
+
+  const clearFootsteps = () => {
+    if (footstepGroupRef.current) {
+      footstepGroupRef.current.innerHTML = "";
+    }
   };
 
   const resetAllDomDragEls = (built: boolean) => {
@@ -220,7 +307,7 @@ export function SwarmEngine({
     ]);
     window.setTimeout(() => {
       setGuides((prev) => prev.filter((item) => item.id !== id));
-    }, 850);
+    }, 800);
   };
 
   const measureSlot = (
@@ -268,6 +355,7 @@ export function SwarmEngine({
     if (prefersReducedMotion || !cursorsEnabled || instantFinishTick > 0) {
       cancelAllRafs();
       hideAllCursorsDom();
+      clearFootsteps();
       resetAllDomDragEls(true);
       const timer = window.setTimeout(() => {
         onRevealAllFrames();
@@ -278,9 +366,7 @@ export function SwarmEngine({
         onHighlightTarget(null);
         setGuides([]);
         setBinPhase("hidden");
-        (
-          ["hero", "experience", "projects", "skills", "contact"] as SectionId[]
-        ).forEach((id) => builtSections.current.add(id));
+        onSwarmComplete?.();
       }, 0);
       return () => window.clearTimeout(timer);
     }
@@ -291,39 +377,95 @@ export function SwarmEngine({
     if (!cursorsEnabled || prefersReducedMotion) return;
 
     cancelAllRafs();
-    builtSections.current = new Set();
+    clearFootsteps();
     const timers: number[] = [];
     const after = (ms: number, fn: () => void) => {
       const id = window.setTimeout(fn, ms);
       timers.push(id);
     };
 
+    /**
+     * Creates a stepped Up/Down/Left/Right footstep SVG <path> behind the cursor,
+     * and removes it cleanly ~0.8s after element placement finishes.
+     */
+    const createFootstepPath = (
+      startX: number,
+      startY: number,
+      color: string
+    ) => {
+      const group = footstepGroupRef.current;
+      if (!group) return null;
+      const path = document.createElementNS(SVG_NS, "path");
+      let baseCmds: string[] = [
+        `M ${Math.round(startX + 5)} ${Math.round(startY + 5)}`,
+      ];
+
+      path.setAttribute("d", baseCmds[0]);
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", color);
+      path.setAttribute("stroke-width", "2");
+      path.setAttribute("stroke-dasharray", "3 6");
+      path.setAttribute("stroke-linecap", "square");
+      path.setAttribute("stroke-linejoin", "miter");
+      path.setAttribute("opacity", "0.72");
+      group.appendChild(path);
+
+      return {
+        setPrefixCmds(segmentCmds: string[]) {
+          const merged =
+            baseCmds.length > 1
+              ? [...baseCmds, ...segmentCmds.slice(1)]
+              : segmentCmds;
+          path.setAttribute("d", merged.join(" "));
+        },
+        lockBaseCmds(segmentCmds: string[]) {
+          baseCmds =
+            baseCmds.length > 1
+              ? [...baseCmds, ...segmentCmds.slice(1)]
+              : segmentCmds;
+          path.setAttribute("d", baseCmds.join(" "));
+        },
+        removeAfter800ms() {
+          // Remove all dashed footsteps ~0.8s after placing the element
+          after(680, () => {
+            path.style.transition = "opacity 140ms ease";
+            path.style.opacity = "0";
+            after(145, () => path.remove());
+          });
+        },
+      };
+    };
+
     const animateArrowPath = (
       agentId: string,
-      pts: Array<{ x: number; y: number }>,
+      waypoints: Point2D[],
       durationMs: number,
       opts?: {
         fromScale?: number;
         toScale?: number;
         fromOpacity?: number;
         toOpacity?: number;
-        trailColor?: string;
+        footstepColor?: string;
+        horizontalFirst?: boolean;
+        removeFootstepsOnEnd?: boolean;
         onDone?: () => void;
       }
     ) => {
+      const pts = buildOrthogonalPath(waypoints, opts?.horizontalFirst ?? false);
       const startTime = performance.now();
       const fromScale = opts?.fromScale ?? 1;
       const toScale = opts?.toScale ?? 1;
       const fromOp = opts?.fromOpacity ?? 1;
       const toOp = opts?.toOpacity ?? 1;
-      const line = tetherLines.current[agentId];
-      const originPt = pts[0];
       const endPt = pts[pts.length - 1];
+      const tracker = opts?.footstepColor
+        ? createFootstepPath(pts[0].x, pts[0].y, opts.footstepColor)
+        : null;
 
       const tick = (now: number) => {
         const rawT = clamp((now - startTime) / durationMs, 0, 1);
         const t = easeOutCubic(rawT);
-        const pos = evalCatmullRom(pts, t);
+        const { pos, prefixCmds } = computeOrthoPrefix(pts, t);
 
         applyCursorDom(agentId, {
           x: pos.x,
@@ -332,21 +474,15 @@ export function SwarmEngine({
           opacity: fromOp + (toOp - fromOp) * t,
           visible: true,
         });
-
-        if (line && opts?.trailColor) {
-          line.setAttribute("x1", String(Math.round(originPt.x)));
-          line.setAttribute("y1", String(Math.round(originPt.y)));
-          line.setAttribute("x2", String(Math.round(pos.x + 5)));
-          line.setAttribute("y2", String(Math.round(pos.y + 5)));
-          line.setAttribute("stroke", opts.trailColor);
-          line.setAttribute("opacity", String((1 - rawT) * 0.45));
-        }
+        tracker?.setPrefixCmds(prefixCmds);
 
         if (rawT < 1) {
           const rafId = requestAnimationFrame(tick);
           activeRafs.current.add(rafId);
         } else {
-          if (line) line.setAttribute("opacity", "0");
+          const full = computeOrthoPrefix(pts, 1);
+          tracker?.setPrefixCmds(full.prefixCmds);
+          if (opts?.removeFootstepsOnEnd) tracker?.removeAfter800ms();
           applyCursorDom(agentId, {
             x: endPt.x,
             y: endPt.y,
@@ -362,11 +498,10 @@ export function SwarmEngine({
     };
 
     /**
-     * Exact 2-phase fetch & drag path:
-     * Phase A (arrow travels empty-handed):
-     *   current position -> goes UP -> goes to RIGHT/LEFT end of screen to get the element
-     * Phase B (arrow drags the element back):
-     *   screen end -> drags DOWN -> drags LEFT/RIGHT across -> settles at respective position (0, 0)
+     * Single continuous fetch-and-drag using strictly Up/Down/Left/Right footsteps:
+     * current -> UP -> RIGHT/LEFT staircase to screen end -> grab element ->
+     * drag DOWN -> drag LEFT/RIGHT across -> UP/DOWN/LEFT/RIGHT settle at slot ->
+     * remove dashed footsteps ~0.8s after placing!
      */
     const fetchAndDragElement = (
       agentId: string,
@@ -397,91 +532,132 @@ export function SwarmEngine({
       const rootW = root.clientWidth || vw;
       const isNarrow = vw < 768;
 
-      // Off-screen pickup coordinates at the far left or right end of the display
       const offX = Math.round(
         vw * (isNarrow ? 0.94 : 1.02) +
-          rand(isNarrow ? 60 : 180, isNarrow ? 140 : 420)
+          rand(isNarrow ? 60 : 180, isNarrow ? 140 : 400)
       );
       const startOffsetX = side === "left" ? -offX : offX;
       const startOffsetY = opts?.isNavbar
-        ? Math.round(rand(-30, 50))
-        : Math.round(rand(isNarrow ? -120 : -220, isNarrow ? 60 : 80));
+        ? Math.round(rand(-25, 45))
+        : Math.round(rand(isNarrow ? -95 : -175, isNarrow ? 45 : 65));
 
       const pickupAbsX = slot.x + startOffsetX;
       const pickupAbsY = slot.y + startOffsetY;
 
-      // PHASE A: From current scattered spot -> UP -> across toward RIGHT/LEFT end -> Screen End
+      // PHASE A: Approach (current -> UP -> RIGHT/LEFT staircase -> outer end -> grab)
       const cur = cursorPoses.current[agentId] ?? { x: rootW / 2, y: 300 };
-      const goUpY = Math.max(
-        18,
-        Math.min(cur.y, pickupAbsY) - rand(isNarrow ? 90 : 150, isNarrow ? 170 : 280)
-      );
       const outDir = side === "right" ? 1 : -1;
-      const midOutX = clamp(
-        cur.x + outDir * rand(isNarrow ? 120 : 260, isNarrow ? 210 : 460),
-        20,
-        rootW - 20
+      const liftUpY = Math.max(
+        16,
+        Math.round(cur.y - rand(isNarrow ? 55 : 85, isNarrow ? 110 : 175))
       );
-      const screenEndX = side === "right" ? rootW + 24 : -24;
+      const midOutX = Math.round(
+        clamp(
+          cur.x + outDir * rand(isNarrow ? 95 : 220, isNarrow ? 175 : 380),
+          24,
+          rootW - 24
+        )
+      );
+      const midStepY =
+        Math.abs(pickupAbsY - liftUpY) > 280
+          ? Math.round((liftUpY + pickupAbsY) * 0.52)
+          : Math.round(Math.max(20, pickupAbsY - rand(75, 145)));
+      const outerEdgeX = Math.round(
+        clamp(
+          midOutX + outDir * rand(isNarrow ? 75 : 170, isNarrow ? 130 : 280),
+          24,
+          rootW - 24
+        )
+      );
 
-      const approachPts = [
-        { x: cur.x, y: cur.y },
-        { x: (cur.x + midOutX) * 0.5, y: goUpY },
-        { x: midOutX, y: goUpY + rand(-25, 45) },
-        { x: screenEndX, y: Math.max(24, pickupAbsY) },
-        { x: pickupAbsX, y: pickupAbsY },
-      ];
+      const approachPts = buildOrthogonalPath(
+        [
+          { x: cur.x, y: cur.y },
+          { x: cur.x, y: liftUpY },
+          { x: midOutX, y: liftUpY },
+          { x: midOutX, y: midStepY },
+          { x: outerEdgeX, y: midStepY },
+          { x: pickupAbsX, y: midStepY },
+          { x: pickupAbsX, y: pickupAbsY },
+        ],
+        false
+      );
 
-      // Slightly decreased speed for smooth visual clarity
+      const tracker = createFootstepPath(cur.x, cur.y, color);
+
       const approachDist = Math.hypot(pickupAbsX - cur.x, pickupAbsY - cur.y);
       const approachDurMs = Math.round(
-        clamp(560 + Math.pow(approachDist, 0.65) * 4.4, 720, 1080)
+        clamp(440 + Math.pow(approachDist, 0.58) * 3.1, 560, 820)
       );
 
-      animateArrowPath(agentId, approachPts, approachDurMs, {
-        onDone: () => {
-          // PHASE B: Grabbed element at screen end -> drags DOWN -> drags LEFT/RIGHT -> lands at (0, 0)
+      const approachStart = performance.now();
+      const approachTick = (now: number) => {
+        const rawT = clamp((now - approachStart) / approachDurMs, 0, 1);
+        const t = easeOutCubic(rawT);
+        const { pos, prefixCmds } = computeOrthoPrefix(approachPts, t);
+
+        applyCursorDom(agentId, {
+          x: pos.x,
+          y: pos.y,
+          scale: 1,
+          opacity: 1,
+          visible: true,
+        });
+        tracker?.setPrefixCmds(prefixCmds);
+
+        if (rawT < 1) {
+          const rafId = requestAnimationFrame(approachTick);
+          activeRafs.current.add(rafId);
+        } else {
+          const fullApproach = computeOrthoPrefix(approachPts, 1);
+          tracker?.lockBaseCmds(fullApproach.prefixCmds);
+
+          // PHASE B: Grab element -> drag DOWN -> drag LEFT/RIGHT -> settle into slot
           const downSwingY = opts?.isNavbar
-            ? rand(110, 190)
-            : rand(isNarrow ? 170 : 250, isNarrow ? 270 : 410);
-          const sweepAcrossX =
+            ? Math.round(rand(90, 155))
+            : Math.round(rand(isNarrow ? 140 : 190, isNarrow ? 210 : 320));
+          const sweepOvershootX =
             (side === "right" ? -1 : 1) *
-            rand(isNarrow ? 75 : 170, isNarrow ? 145 : 320);
+            Math.round(rand(isNarrow ? 65 : 150, isNarrow ? 125 : 260));
+          const settleY = Math.round(rand(-45, 50));
+          const midBackX = Math.round(startOffsetX * 0.45);
+          const halfDownY = Math.round(downSwingY * 0.52);
 
-          const relDragPts = [
-            { x: startOffsetX, y: startOffsetY },
-            // Drag DOWN first from the screen end
-            {
-              x: startOffsetX * 0.58,
-              y: downSwingY,
-            },
-            // Drag LEFT (when coming from right) or RIGHT (when coming from left) past target
-            {
-              x: sweepAcrossX,
-              y: downSwingY * 0.45,
-            },
-            // Up into respective position
-            { x: 0, y: 0 },
-          ];
+          const relDragPts = buildOrthogonalPath(
+            [
+              { x: startOffsetX, y: startOffsetY },
+              { x: startOffsetX, y: downSwingY },
+              { x: midBackX, y: downSwingY },
+              { x: midBackX, y: halfDownY },
+              { x: sweepOvershootX, y: halfDownY },
+              { x: sweepOvershootX, y: settleY },
+              { x: 0, y: settleY },
+              { x: 0, y: 0 },
+            ],
+            false
+          );
+          const absDragPts = relDragPts.map((p) => ({
+            x: slot.x + p.x,
+            y: slot.y + p.y,
+          }));
 
-          // Slightly slower, distance-scaled carry duration
           const dragDist = Math.hypot(startOffsetX, startOffsetY);
           const dragDurMs = Math.round(
-            clamp(940 + Math.pow(dragDist, 0.68) * 5.2, 1180, 1820)
+            clamp(780 + Math.pow(dragDist, 0.62) * 3.8, 960, 1260)
           );
 
-          const line = tetherLines.current[agentId];
           dragEl.setAttribute("data-built", "true");
           dragEl.setAttribute("data-dragging", "true");
           dragEl.style.opacity = "1";
           dragEl.style.transform = `translate3d(${startOffsetX}px, ${startOffsetY}px, 0) scale(0.92)`;
 
           const dragStartTime = performance.now();
-          const dragTick = (now: number) => {
-            const rawT = clamp((now - dragStartTime) / dragDurMs, 0, 1);
-            const t = easeInOutQuad(rawT);
-            const rel = evalCatmullRom(relDragPts, t);
-            const scale = 0.92 + 0.08 * t;
+          const dragTick = (dNow: number) => {
+            const dRawT = clamp((dNow - dragStartTime) / dragDurMs, 0, 1);
+            const dt = easeInOutQuad(dRawT);
+            const { pos: rel } = computeOrthoPrefix(relDragPts, dt);
+            const { prefixCmds: dragCmds } = computeOrthoPrefix(absDragPts, dt);
+            const scale = 0.92 + 0.08 * dt;
 
             dragEl.style.transform = `translate3d(${rel.x.toFixed(
               1
@@ -496,24 +672,19 @@ export function SwarmEngine({
               opacity: 1,
               visible: true,
             });
+            tracker?.setPrefixCmds(dragCmds);
 
-            if (line) {
-              line.setAttribute("x1", String(Math.round(slot.x)));
-              line.setAttribute("y1", String(Math.round(slot.y)));
-              line.setAttribute("x2", String(Math.round(cursorX + 5)));
-              line.setAttribute("y2", String(Math.round(cursorY + 5)));
-              line.setAttribute("stroke", color);
-              line.setAttribute("opacity", String((1 - rawT) * 0.42));
-            }
-
-            if (rawT < 1) {
+            if (dRawT < 1) {
               const rafId = requestAnimationFrame(dragTick);
               activeRafs.current.add(rafId);
             } else {
-              if (line) line.setAttribute("opacity", "0");
+              const fullDrag = computeOrthoPrefix(absDragPts, 1);
+              tracker?.setPrefixCmds(fullDrag.prefixCmds);
               dragEl.style.transform = "";
               dragEl.removeAttribute("data-dragging");
               applyCursorDom(agentId, { x: slot.x, y: slot.y });
+              // Remove all dashed footsteps ~0.8s after placing the element
+              tracker?.removeAfter800ms();
               spawnRipple(slot.x, slot.y, color, false);
               if (opts?.showGuide) spawnGuideForEl(slot.el, color, true);
               opts?.onLanded?.();
@@ -522,8 +693,11 @@ export function SwarmEngine({
 
           const rafId = requestAnimationFrame(dragTick);
           activeRafs.current.add(rafId);
-        },
-      });
+        }
+      };
+
+      const rafId = requestAnimationFrame(approachTick);
+      activeRafs.current.add(rafId);
     };
 
     const runTyping = (
@@ -549,41 +723,44 @@ export function SwarmEngine({
       after(charDelayMs, step);
     };
 
-    const sendArrowsToBin = (agentIds: string[], startDelayMs: number) => {
+    // Final cleanup: ONLY ONCE at the very end after Section 5 completes!
+    const sendAllArrowsToBin = (startDelayMs: number) => {
       after(startDelayMs, () => setBinPhase("open"));
 
-      after(startDelayMs + 240, () => {
+      after(startDelayMs + 200, () => {
         setBinPhase("swallowing");
         const binPt = measureRecycleBin();
 
-        agentIds.forEach((id, idx) => {
-          const cur = cursorPoses.current[id];
+        ARROW_SWARM.forEach((a, idx) => {
+          const cur = cursorPoses.current[a.id];
           if (!cur?.visible) return;
 
-          const crossMidX =
-            binPt.x + (idx % 2 === 0 ? -190 : -80) - (idx % 3) * 45;
-          const crossMidY = binPt.y - 150 - (idx % 3) * 55;
-          const crossBounceX = binPt.x + (idx % 2 === 0 ? 40 : -65);
-          const crossBounceY = binPt.y - 55;
+          const stepUpY = Math.max(24, cur.y - (80 + (idx % 3) * 45));
+          const midX = binPt.x + (idx % 2 === 0 ? -180 : 120) - (idx % 3) * 40;
+          const aboveBinY = Math.max(40, binPt.y - 95 - (idx % 3) * 35);
 
           after(idx * 35, () => {
             animateArrowPath(
-              id,
+              a.id,
               [
                 { x: cur.x, y: cur.y },
-                { x: crossMidX, y: crossMidY },
-                { x: crossBounceX, y: crossBounceY },
+                { x: cur.x, y: stepUpY },
+                { x: midX, y: stepUpY },
+                { x: midX, y: aboveBinY },
+                { x: binPt.x, y: aboveBinY },
                 { x: binPt.x, y: binPt.y },
               ],
-              620,
+              600,
               {
                 fromScale: 1,
                 toScale: 0.12,
                 fromOpacity: 1,
                 toOpacity: 0,
+                footstepColor: a.color,
+                removeFootstepsOnEnd: true,
                 onDone: () => {
                   setBinPulseTick((t) => t + 1);
-                  applyCursorDom(id, { visible: false, opacity: 0 });
+                  applyCursorDom(a.id, { visible: false, opacity: 0 });
                 },
               }
             );
@@ -591,18 +768,23 @@ export function SwarmEngine({
         });
       });
 
-      const swallowEnd = startDelayMs + 240 + agentIds.length * 35 + 680;
+      const swallowEnd = startDelayMs + 200 + ARROW_SWARM.length * 35 + 680;
       after(swallowEnd, () => {
         setBinPhase("closing");
         hideAllCursorsDom();
       });
 
-      after(swallowEnd + 420, () => {
+      after(swallowEnd + 820, () => {
         setBinPhase("hidden");
+        clearFootsteps();
+        onSwarmComplete?.();
       });
     };
 
-    // STAGE 0: ENTIRE PAGE BLANK -> 1 SINGLE ARROW ENTERS CENTER -> ALL 10 ARROWS BORN NON-UNIFORMLY!
+    // =========================================================================
+    // SINGLE UNBROKEN MISSION:
+    // Blank -> 1 Arrow Center -> All 10 Born ONCE -> Sec 1 -> Sec 2 -> Sec 3 -> Sec 4 -> Sec 5 -> Recycle Bin!
+    // =========================================================================
     after(20, () => {
       setBinPhase("hidden");
       onResetFrames();
@@ -620,19 +802,23 @@ export function SwarmEngine({
         typeof window !== "undefined" ? window.innerHeight * 0.44 : 340
       );
 
-      // 1 solo arrow glides up & diagonally to dead center
+      // 1 solo arrow enters center with orthogonal Up/Down/Left/Right footsteps
       animateArrowPath(
         SOLO_ORIGIN.id,
         [
-          { x: cx - 260, y: cy + 210 },
-          { x: cx - 75, y: cy - 110 },
-          { x: cx + 65, y: cy + 75 },
+          { x: cx - 220, y: cy + 165 },
+          { x: cx - 220, y: cy - 85 },
+          { x: cx + 70, y: cy - 85 },
+          { x: cx + 70, y: cy + 40 },
+          { x: cx, y: cy + 40 },
           { x: cx, y: cy },
         ],
-        740,
+        680,
         {
+          footstepColor: SOLO_ORIGIN.color,
+          removeFootstepsOnEnd: true,
           onDone: () => {
-            after(180, () => {
+            after(140, () => {
               spawnRipple(cx, cy, "#38BDF8", true);
               spawnRipple(cx, cy, "#F472B6", true);
               applyCursorDom(SOLO_ORIGIN.id, { visible: false, opacity: 0 });
@@ -641,48 +827,53 @@ export function SwarmEngine({
                 typeof window !== "undefined" ? window.innerWidth : rootW;
               const isNarrow = vw < 768;
 
-              // NON-UNIFORM scatter: all 10 arrows born at once from (cx, cy), going randomly here & there!
+              // Non-uniform birth scatter ONCE at center along stepped legs
               const baseAngles = [
                 -2.6, -1.95, -1.15, -0.45, 0.25, 0.95, 1.65, 2.35, -2.95, 0.55,
               ];
-
               ARROW_SWARM.forEach((a, idx) => {
                 const angle = baseAngles[idx] + rand(-0.35, 0.35);
                 const radius = rand(
                   isNarrow ? 65 : 95,
-                  isNarrow ? 155 : 330
+                  isNarrow ? 155 : 310
                 );
                 const tx = clamp(
                   Math.round(cx + Math.cos(angle) * radius),
-                  22,
+                  24,
                   rootW - 28
                 );
                 const ty = Math.max(
                   28,
-                  Math.round(cy + Math.sin(angle) * radius * rand(0.75, 1.25))
+                  Math.round(cy + Math.sin(angle) * radius * rand(0.75, 1.2))
                 );
-                const midJitterX = (cx + tx) / 2 + rand(-75, 75);
-                const midJitterY = (cy + ty) / 2 + rand(-85, 85);
+                const midX = clamp(
+                  Math.round((cx + tx) / 2 + rand(-55, 55)),
+                  24,
+                  rootW - 28
+                );
 
                 animateArrowPath(
                   a.id,
                   [
                     { x: cx, y: cy },
-                    { x: midJitterX, y: midJitterY },
+                    { x: midX, y: Math.max(24, cy + Math.round(rand(-95, 95))) },
                     { x: tx, y: ty },
                   ],
-                  Math.round(rand(420, 620)),
+                  Math.round(rand(380, 500)),
                   {
                     fromScale: 0.2,
                     toScale: 1,
-                    trailColor: a.color,
+                    horizontalFirst: idx % 2 === 0,
+                    footstepColor: a.color,
+                    removeFootstepsOnEnd: true,
                   }
                 );
               });
 
-              // STAGE 3: Arrows hover to screen ends (up -> right/left -> end) and drag elements (down -> across -> slot)
-              after(660, () => {
-                // Entire Navigation Bar
+              // -----------------------------------------------------------------
+              // WAVE 1: NAVBAR + SECTION 1 (HERO)
+              // -----------------------------------------------------------------
+              after(500, () => {
                 fetchAndDragElement("zoe", "navBrand", "left", "#F97316", {
                   isNavbar: true,
                 });
@@ -694,7 +885,6 @@ export function SwarmEngine({
                   onLanded: () => onSetToolbarVisible(true),
                 });
 
-                // Hero primary elements
                 fetchAndDragElement("ada", "heroBadge", "left", "#FB7185");
                 fetchAndDragElement("maya", "heroPhoto", "right", "#F472B6", {
                   showGuide: true,
@@ -704,13 +894,13 @@ export function SwarmEngine({
                     runTyping(
                       "hero-college",
                       `${dharamveerData.profile.college} · ${dharamveerData.profile.rollId}`,
-                      16,
+                      14,
                       3
                     );
                     runTyping(
                       "hero-name",
                       dharamveerData.profile.name,
-                      50,
+                      42,
                       1,
                       () => {
                         const penSlot = measureSlot("hero-pen", 0.94, 0.5);
@@ -723,10 +913,14 @@ export function SwarmEngine({
                             "zoe",
                             [
                               { x: cur.x, y: cur.y },
-                              { x: penSlot.x, y: penSlot.y - 60 },
+                              { x: penSlot.x, y: Math.max(20, penSlot.y - 45) },
                               { x: penSlot.x, y: penSlot.y },
                             ],
-                            420
+                            360,
+                            {
+                              footstepColor: "#38BDF8",
+                              removeFootstepsOnEnd: true,
+                            }
                           );
                         }
                         onSetPenDrawn(true);
@@ -736,349 +930,210 @@ export function SwarmEngine({
                 });
               });
 
-              after(1150, () => {
+              after(900, () => {
                 fetchAndDragElement("hedy", "heroSummary", "left", "#22D3EE", {
                   onLanded: () => {
                     runTyping(
                       "hero-role",
                       "Aspiring AI/ML Engineer · Computer Vision, NLP & Systems Builder",
-                      18,
+                      16,
                       2,
                       () => {
                         onSetSelectionFlash(true);
-                        after(520, () => onSetSelectionFlash(false));
+                        after(450, () => onSetSelectionFlash(false));
                       }
                     );
                     runTyping(
                       "hero-bio",
                       dharamveerData.profile.summary,
-                      12,
+                      10,
                       5
                     );
                   },
                 });
-
                 fetchAndDragElement("tim", "heroSpec", "right", "#818CF8", {
                   showGuide: true,
                 });
               });
 
-              after(1580, () => {
+              after(1280, () => {
                 fetchAndDragElement("alan", "heroNote1", "left", "#34D399");
                 fetchAndDragElement("grace", "heroNote2", "right", "#A78BFA");
               });
 
-              after(3150, () => {
+              after(2680, () => {
                 fetchAndDragElement("ada", "heroCta", "left", "#FB7185");
               });
 
-              after(5850, () => {
-                builtSections.current.add("hero");
+              after(4880, () => {
                 onRevealFrame("hero");
                 onSetToolbarVisible(true);
-                sendArrowsToBin(
-                  ARROW_SWARM.map((a) => a.id),
-                  140
-                );
               });
+
+              // -----------------------------------------------------------------
+              // WAVE 2: SECTION 2 (EXPERIENCE) — SAME ARROWS!
+              // -----------------------------------------------------------------
+              after(5050, () => {
+                fetchAndDragElement("grace", "expHeader", "left", "#A78BFA", {
+                  onLanded: () =>
+                    runTyping(
+                      "exp-heading",
+                      "Industry & Internship Experience",
+                      16,
+                      2
+                    ),
+                });
+                fetchAndDragElement("ada", "exp0", "left", "#FB7185", {
+                  showGuide: true,
+                  onLanded: () =>
+                    runTyping("exp-role-0", "Odoo Development Intern", 18, 2),
+                });
+                fetchAndDragElement("linus", "exp1", "right", "#38BDF8", {
+                  showGuide: true,
+                  onLanded: () =>
+                    runTyping("exp-role-1", "AI / NLP Domain Intern", 18, 2),
+                });
+              });
+
+              after(7250, () => {
+                onRevealFrame("experience");
+              });
+
+              // -----------------------------------------------------------------
+              // WAVE 3: SECTION 3 (PROJECTS) — SAME ARROWS!
+              // -----------------------------------------------------------------
+              after(7420, () => {
+                fetchAndDragElement("ken", "projHeader", "right", "#FBBF24", {
+                  onLanded: () =>
+                    runTyping(
+                      "proj-heading",
+                      "Featured Engineering Projects",
+                      16,
+                      2
+                    ),
+                });
+                fetchAndDragElement("maya", "proj0", "left", "#F472B6", {
+                  showGuide: true,
+                  onLanded: () =>
+                    runTyping(
+                      "proj-title-0",
+                      dharamveerData.projects[0].name,
+                      16,
+                      2
+                    ),
+                });
+                fetchAndDragElement("linus", "proj1", "right", "#38BDF8", {
+                  showGuide: true,
+                  onLanded: () =>
+                    runTyping(
+                      "proj-title-1",
+                      dharamveerData.projects[1].name,
+                      18,
+                      1
+                    ),
+                });
+                fetchAndDragElement("grace", "proj2", "left", "#A78BFA", {
+                  onLanded: () =>
+                    runTyping(
+                      "proj-title-2",
+                      dharamveerData.projects[2].name,
+                      18,
+                      1
+                    ),
+                });
+                fetchAndDragElement("alan", "proj3", "right", "#34D399", {
+                  onLanded: () =>
+                    runTyping(
+                      "proj-title-3",
+                      dharamveerData.projects[3].name,
+                      18,
+                      1
+                    ),
+                });
+              });
+
+              after(9620, () => {
+                onRevealFrame("projects");
+              });
+
+              // -----------------------------------------------------------------
+              // WAVE 4: SECTION 4 (DSA & STACK) — SAME ARROWS!
+              // -----------------------------------------------------------------
+              after(9790, () => {
+                fetchAndDragElement("ken", "skillLc", "left", "#FBBF24", {
+                  showGuide: true,
+                  onLanded: () => {
+                    runTyping("skill-lc-title", "LeetCode DSA Progress", 16, 2);
+                    const target = dharamveerData.leetcode.totalSolved;
+                    const countStart = performance.now();
+                    const countDur = 850;
+                    const countTick = (now: number) => {
+                      const p = clamp((now - countStart) / countDur, 0, 1);
+                      onSetLeetcodeCount(Math.round(easeOutCubic(p) * target));
+                      if (p < 1) {
+                        const id = requestAnimationFrame(countTick);
+                        activeRafs.current.add(id);
+                      }
+                    };
+                    const id = requestAnimationFrame(countTick);
+                    activeRafs.current.add(id);
+                  },
+                });
+                fetchAndDragElement("hedy", "skillStack0", "right", "#22D3EE");
+                fetchAndDragElement("ada", "skillStack1", "right", "#FB7185");
+                fetchAndDragElement("tim", "skillStack2", "right", "#818CF8");
+                fetchAndDragElement("maya", "skillEdu", "left", "#F472B6", {
+                  onLanded: () =>
+                    runTyping(
+                      "skill-edu-degree",
+                      dharamveerData.profile.degree,
+                      14,
+                      2
+                    ),
+                });
+              });
+
+              after(12050, () => {
+                onRevealFrame("skills");
+              });
+
+              // -----------------------------------------------------------------
+              // WAVE 5: SECTION 5 (CONTACT) — SAME ARROWS!
+              // -----------------------------------------------------------------
+              after(12220, () => {
+                fetchAndDragElement("zoe", "contactInfo", "left", "#F97316", {
+                  showGuide: true,
+                  onLanded: () =>
+                    runTyping(
+                      "contact-heading",
+                      "Open to AI/ML, Backend & SWE Internships.",
+                      14,
+                      2
+                    ),
+                });
+                fetchAndDragElement("kai", "contactForm", "right", "#2DD4BF", {
+                  showGuide: true,
+                });
+              });
+
+              after(14450, () => {
+                onRevealFrame("contact");
+              });
+
+              // -----------------------------------------------------------------
+              // FINAL BIN CLEANUP: ONCE AT THE VERY END AFTER ALL SECTIONS & FOOTSTEPS FINISH!
+              // -----------------------------------------------------------------
+              sendAllArrowsToBin(15250);
             });
           },
         }
       );
     });
 
-    // SCROLL-TRIGGERED SELF-BUILDING FOR LOWER SECTIONS
-    const root = rootRef.current;
-    let observer: IntersectionObserver | null = null;
-    if (root && typeof IntersectionObserver !== "undefined") {
-      const triggerSection = (secId: Exclude<SectionId, "hero">) => {
-        if (builtSections.current.has(secId)) return;
-        builtSections.current.add(secId);
-
-        const secEl = root.querySelector<HTMLElement>(
-          `[data-swarm-section="${secId}"]`
-        );
-        const rr = root.getBoundingClientRect();
-        const r = secEl?.getBoundingClientRect();
-        const sx = r ? Math.round(r.left - rr.left + r.width * 0.5) : 500;
-        const sy = r
-          ? Math.round(r.top - rr.top + Math.min(r.height * 0.35, 220))
-          : 800;
-
-        applyCursorDom(SOLO_ORIGIN.id, {
-          x: sx,
-          y: sy,
-          scale: 1,
-          opacity: 1,
-          visible: true,
-        });
-        spawnRipple(sx, sy, "#38BDF8", true);
-
-        const spawnAndRun = (
-          tasks: Array<{
-            agent: string;
-            dragId: string;
-            side: "left" | "right";
-            color: string;
-            showGuide?: boolean;
-            onLanded?: () => void;
-          }>
-        ) => {
-          // Non-uniform birth scatter from section center before heading to screen ends
-          tasks.forEach((t, idx) => {
-            const ang = idx * 1.45 + rand(-0.4, 0.4);
-            const dist = rand(65, 165);
-            animateArrowPath(
-              t.agent,
-              [
-                { x: sx, y: sy },
-                {
-                  x: sx + Math.cos(ang) * dist,
-                  y: sy + Math.sin(ang) * dist,
-                },
-              ],
-              360,
-              { fromScale: 0.25, toScale: 1 }
-            );
-          });
-
-          after(400, () => {
-            applyCursorDom(SOLO_ORIGIN.id, { visible: false, opacity: 0 });
-            tasks.forEach((t, idx) => {
-              after(idx * 100, () => {
-                fetchAndDragElement(t.agent, t.dragId, t.side, t.color, {
-                  showGuide: t.showGuide,
-                  onLanded: t.onLanded,
-                });
-              });
-            });
-
-            const finishDelay = tasks.length * 100 + 2750;
-            after(finishDelay, () => {
-              onRevealFrame(secId);
-              sendArrowsToBin(
-                tasks.map((t) => t.agent),
-                100
-              );
-            });
-          });
-        };
-
-        if (secId === "experience") {
-          spawnAndRun([
-            {
-              agent: "grace",
-              dragId: "expHeader",
-              side: "left",
-              color: "#A78BFA",
-              onLanded: () =>
-                runTyping(
-                  "exp-heading",
-                  "Industry & Internship Experience",
-                  18,
-                  2
-                ),
-            },
-            {
-              agent: "ada",
-              dragId: "exp0",
-              side: "left",
-              color: "#FB7185",
-              showGuide: true,
-              onLanded: () =>
-                runTyping("exp-role-0", "Odoo Development Intern", 20, 2),
-            },
-            {
-              agent: "linus",
-              dragId: "exp1",
-              side: "right",
-              color: "#38BDF8",
-              showGuide: true,
-              onLanded: () =>
-                runTyping("exp-role-1", "AI / NLP Domain Intern", 20, 2),
-            },
-          ]);
-        } else if (secId === "projects") {
-          spawnAndRun([
-            {
-              agent: "ken",
-              dragId: "projHeader",
-              side: "right",
-              color: "#FBBF24",
-              onLanded: () =>
-                runTyping(
-                  "proj-heading",
-                  "Featured Engineering Projects",
-                  18,
-                  2
-                ),
-            },
-            {
-              agent: "maya",
-              dragId: "proj0",
-              side: "left",
-              color: "#F472B6",
-              showGuide: true,
-              onLanded: () =>
-                runTyping(
-                  "proj-title-0",
-                  dharamveerData.projects[0].name,
-                  18,
-                  2
-                ),
-            },
-            {
-              agent: "linus",
-              dragId: "proj1",
-              side: "right",
-              color: "#38BDF8",
-              showGuide: true,
-              onLanded: () =>
-                runTyping(
-                  "proj-title-1",
-                  dharamveerData.projects[1].name,
-                  22,
-                  1
-                ),
-            },
-            {
-              agent: "grace",
-              dragId: "proj2",
-              side: "left",
-              color: "#A78BFA",
-              onLanded: () =>
-                runTyping(
-                  "proj-title-2",
-                  dharamveerData.projects[2].name,
-                  22,
-                  1
-                ),
-            },
-            {
-              agent: "alan",
-              dragId: "proj3",
-              side: "right",
-              color: "#34D399",
-              onLanded: () =>
-                runTyping(
-                  "proj-title-3",
-                  dharamveerData.projects[3].name,
-                  24,
-                  1
-                ),
-            },
-          ]);
-        } else if (secId === "skills") {
-          spawnAndRun([
-            {
-              agent: "ken",
-              dragId: "skillLc",
-              side: "left",
-              color: "#FBBF24",
-              showGuide: true,
-              onLanded: () => {
-                runTyping("skill-lc-title", "LeetCode DSA Progress", 18, 2);
-                const target = dharamveerData.leetcode.totalSolved;
-                const countStart = performance.now();
-                const countDur = 950;
-                const countTick = (now: number) => {
-                  const p = clamp((now - countStart) / countDur, 0, 1);
-                  onSetLeetcodeCount(Math.round(easeOutCubic(p) * target));
-                  if (p < 1) {
-                    const id = requestAnimationFrame(countTick);
-                    activeRafs.current.add(id);
-                  }
-                };
-                const id = requestAnimationFrame(countTick);
-                activeRafs.current.add(id);
-              },
-            },
-            {
-              agent: "hedy",
-              dragId: "skillStack0",
-              side: "right",
-              color: "#22D3EE",
-            },
-            {
-              agent: "ada",
-              dragId: "skillStack1",
-              side: "right",
-              color: "#FB7185",
-            },
-            {
-              agent: "tim",
-              dragId: "skillStack2",
-              side: "right",
-              color: "#818CF8",
-            },
-            {
-              agent: "maya",
-              dragId: "skillEdu",
-              side: "left",
-              color: "#F472B6",
-              onLanded: () =>
-                runTyping(
-                  "skill-edu-degree",
-                  dharamveerData.profile.degree,
-                  16,
-                  2
-                ),
-            },
-          ]);
-        } else if (secId === "contact") {
-          spawnAndRun([
-            {
-              agent: "maya",
-              dragId: "contactInfo",
-              side: "left",
-              color: "#F472B6",
-              showGuide: true,
-              onLanded: () =>
-                runTyping(
-                  "contact-heading",
-                  "Open to AI/ML, Backend & SWE Internships.",
-                  16,
-                  2
-                ),
-            },
-            {
-              agent: "linus",
-              dragId: "contactForm",
-              side: "right",
-              color: "#38BDF8",
-              showGuide: true,
-            },
-          ]);
-        }
-      };
-
-      observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
-            const secId = entry.target.getAttribute(
-              "data-swarm-section"
-            ) as SectionId | null;
-            if (secId && secId !== "hero") {
-              triggerSection(secId);
-            }
-          });
-        },
-        { threshold: 0.06, rootMargin: "90px 0px" }
-      );
-
-      (["experience", "projects", "skills", "contact"] as SectionId[]).forEach(
-        (id) => {
-          const el = root.querySelector(`[data-swarm-section="${id}"]`);
-          if (el) observer?.observe(el);
-        }
-      );
-    }
-
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
       cancelAllRafs();
-      observer?.disconnect();
+      clearFootsteps();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buildRunId, cursorsEnabled, prefersReducedMotion]);
@@ -1092,22 +1147,8 @@ export function SwarmEngine({
         className="pointer-events-none absolute inset-0 z-40 overflow-hidden"
       >
         <svg className="absolute inset-0 h-full w-full overflow-visible">
-          {allCursorEntities.map((c) => (
-            <line
-              key={c.id}
-              ref={(el) => {
-                tetherLines.current[c.id] = el;
-              }}
-              x1="0"
-              y1="0"
-              x2="0"
-              y2="0"
-              stroke={c.color}
-              strokeWidth="1.5"
-              strokeDasharray="5 5"
-              opacity="0"
-            />
-          ))}
+          {/* Dynamic Footstep Breadcrumb Paths (removed 0.8s after element placement) */}
+          <g ref={footstepGroupRef} />
 
           {guides.map((g) => (
             <g key={g.id}>
@@ -1217,7 +1258,7 @@ export function SwarmEngine({
           ))}
       </div>
 
-      {/* Dark Glass Recycle Bin Finale */}
+      {/* Dark Glass Recycle Bin Finale (appears ONCE at the very end) */}
       <AnimatePresence>
         {binPhase !== "hidden" && (
           <motion.div

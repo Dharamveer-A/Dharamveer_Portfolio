@@ -34,12 +34,14 @@ export function PortfolioShell() {
   const [heroSelectionFlash, setHeroSelectionFlash] = useState(false);
   const [heroPenDrawn, setHeroPenDrawn] = useState(false);
   const [leetcodeSolvedDisplay, setLeetcodeSolvedDisplay] = useState(0);
+  const [swarmCompleted, setSwarmCompleted] = useState(false);
   const [coords, setCoords] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setInstantMode(true);
+        setSwarmCompleted(true);
         setInstantFinishTick((t) => t + 1);
       }
     };
@@ -77,6 +79,7 @@ export function PortfolioShell() {
       const next = !prev;
       if (!next) {
         setInstantMode(true);
+        setSwarmCompleted(true);
         setNavbarChromeVisible(true);
         setRevealedFrames(ALL_FRAMES_REVEALED);
         setHeroPenDrawn(true);
@@ -84,6 +87,7 @@ export function PortfolioShell() {
         setLeetcodeSolvedDisplay(dharamveerData.leetcode.totalSolved);
       } else {
         setInstantMode(false);
+        setSwarmCompleted(false);
         setNavbarChromeVisible(false);
         setRevealedFrames(INITIAL_FRAMES);
         setTypedValues({});
@@ -100,6 +104,7 @@ export function PortfolioShell() {
     setActiveHighlight(null);
     setCursorsEnabled(true);
     setInstantMode(false);
+    setSwarmCompleted(false);
     setNavbarChromeVisible(false);
     setRevealedFrames(INITIAL_FRAMES);
     setTypedValues({});
@@ -113,10 +118,11 @@ export function PortfolioShell() {
 
   const handleInstantFinish = () => {
     setInstantMode(true);
+    setSwarmCompleted(true);
     setInstantFinishTick((n) => n + 1);
   };
 
-  const allBuilt = Object.values(revealedFrames).every(Boolean);
+  const allBuilt = swarmCompleted && Object.values(revealedFrames).every(Boolean);
 
   return (
     <SwarmProvider
@@ -176,6 +182,7 @@ export function PortfolioShell() {
           onSetLeetcodeCount={setLeetcodeSolvedDisplay}
           onHighlightTarget={setActiveHighlight}
           onPointerCoords={setCoords}
+          onSwarmComplete={() => setSwarmCompleted(true)}
         />
 
         {!navbarChromeVisible && cursorsEnabled && (
