@@ -95,11 +95,11 @@ export function ContactSection() {
         subtitle="Available for AI/ML, backend, and software engineering internships or technical collaborations."
       />
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-5 lg:grid-cols-12">
         {/* Interactive Glass Contact Directory */}
         <div data-drag-slot="contactInfo" className="min-w-0 lg:col-span-6">
           <div data-drag-el="contactInfo" data-built="false" className="h-full">
-            <InteractiveGlass className="glass-panel ios-card flex h-full flex-col justify-between p-6 sm:p-7">
+            <InteractiveGlass className="glass-panel ios-card flex h-full flex-col justify-between p-5 sm:p-6">
               <div>
                 <h3 className="min-h-[1.6em] font-display text-xl font-bold text-white">
                   <TypedText
@@ -180,7 +180,10 @@ export function ContactSection() {
         {/* Interactive Frosted Glass Message Card */}
         <div data-drag-slot="contactForm" className="min-w-0 lg:col-span-6">
           <div data-drag-el="contactForm" data-built="false" className="h-full">
-            <InteractiveGlass className="glass-panel ios-card h-full p-6 sm:p-7">
+            <InteractiveGlass
+              tilt={false}
+              className="glass-panel ios-card h-full p-5 sm:p-6"
+            >
               <form
                 onSubmit={handleQuickMailto}
                 className="flex h-full flex-col justify-between"

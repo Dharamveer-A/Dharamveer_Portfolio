@@ -6,7 +6,11 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
+  Cloud,
   ExternalLink,
+  ScanFace,
+  ShieldCheck,
+  Sparkles,
   X,
 } from "lucide-react";
 import { dharamveerData, type ProjectItem } from "@/data/portfolio";
@@ -14,6 +18,13 @@ import { SectionHeading, SectionWrapper } from "./CanvasFrame";
 import { InteractiveGlass } from "./InteractiveGlass";
 import { TypedText } from "./SwarmContext";
 import { GitHubIcon } from "./SocialIcons";
+
+const PROJECT_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  "smart-attendance": ScanFace,
+  telecloud: Cloud,
+  "skillgap-ai": Sparkles,
+  uniora: ShieldCheck,
+};
 
 type ProjectFilter = "all" | "ai" | "systems";
 
@@ -79,6 +90,44 @@ export function ProjectsSection() {
     setSelectedProject(dharamveerData.projects[nextIdx]);
   };
 
+  const filterControls = (
+    <div
+      role="tablist"
+      aria-label="Filter projects by category"
+      className="ios-bar inline-flex w-fit flex-wrap items-center gap-1 border border-white/[0.1] bg-white/[0.045] p-1.5 backdrop-blur-xl"
+    >
+      {FILTER_OPTIONS.map((opt) => {
+        const active = filter === opt.id;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => setFilter(opt.id)}
+            className={`ios-chip relative px-3.5 py-1.5 text-xs font-medium transition-colors active:scale-[0.96] ${
+              active ? "text-white" : "text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            {active && (
+              <motion.span
+                layoutId="proj-filter-pill"
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0 }
+                    : { type: "spring", stiffness: 380, damping: 30 }
+                }
+                aria-hidden="true"
+                className="ios-chip absolute inset-0 -z-10 border border-red-500/35 bg-red-500/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
+              />
+            )}
+            <span className="relative z-10">{opt.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <>
       <SectionWrapper id="projects">
@@ -86,53 +135,25 @@ export function ProjectsSection() {
           dragId="projHeader"
           title="Selected Projects"
           subtitle="End-to-end builds across real-time computer vision, encrypted cloud drives, NLP skill analytics, and FastAPI services."
+          action={filterControls}
         />
 
-        {/* Interactive iOS Frosted Segmented Filter */}
-        <div className="-mt-4 mb-8">
-          <div
-            role="tablist"
-            aria-label="Filter projects by category"
-            className="ios-bar inline-flex w-fit flex-wrap items-center gap-1 border border-white/[0.1] bg-white/[0.045] p-1.5 backdrop-blur-xl"
-          >
-            {FILTER_OPTIONS.map((opt) => {
-              const active = filter === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setFilter(opt.id)}
-                  className={`ios-chip relative px-3.5 py-1.5 text-xs font-medium transition-colors active:scale-[0.96] ${
-                    active ? "text-white" : "text-zinc-400 hover:text-zinc-200"
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="proj-filter-pill"
-                      transition={
-                        prefersReducedMotion
-                          ? { duration: 0 }
-                          : { type: "spring", stiffness: 380, damping: 30 }
-                      }
-                      aria-hidden="true"
-                      className="ios-chip absolute inset-0 -z-10 border border-red-500/35 bg-red-500/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
-                    />
-                  )}
-                  <span className="relative z-10">{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-5 md:grid-cols-2">
           {visibleProjects.map((project, idx) => {
             const dragId = `proj${idx}`;
+            const ProjectIcon = PROJECT_ICONS[project.id] ?? Sparkles;
 
             return (
-              <div key={project.id} data-drag-slot={dragId}>
+              <motion.div
+                key={project.id}
+                layout
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0 }
+                    : { type: "spring", stiffness: 360, damping: 28 }
+                }
+                data-drag-slot={dragId}
+              >
                 <div
                   data-drag-el={dragId}
                   data-built={filter === "all" ? "false" : "true"}
@@ -140,13 +161,18 @@ export function ProjectsSection() {
                 >
                   <InteractiveGlass
                     onClick={() => setSelectedProject(project)}
-                    className="glass-panel ios-card group/card flex h-full cursor-pointer flex-col justify-between p-6 sm:p-7 transition-all duration-300 hover:-translate-y-1.5 hover:border-red-500/45 active:scale-[0.99]"
+                    className="glass-panel ios-card group/card flex h-full cursor-pointer flex-col justify-between p-5 sm:p-6 transition-colors duration-300 hover:border-red-500/45 active:scale-[0.99]"
                   >
                     <div>
-                      <div className="mb-4 flex items-center justify-between gap-2 text-xs">
-                        <span className="ios-chip border border-red-500/30 bg-red-500/10 px-3 py-1 font-medium text-red-300">
-                          {project.category}
-                        </span>
+                      <div className="mb-3.5 flex items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2.5">
+                          <span className="ios-icon flex h-8 w-8 shrink-0 items-center justify-center border border-red-500/30 bg-red-500/12 text-red-400 transition-all duration-300 group-hover/card:scale-110 group-hover/card:border-red-400/60 group-hover/card:bg-red-500/20">
+                            <ProjectIcon className="h-4 w-4" />
+                          </span>
+                          <span className="ios-chip border border-red-500/30 bg-red-500/10 px-3 py-1 font-medium text-red-300">
+                            {project.category}
+                          </span>
+                        </div>
                         <span className="text-zinc-400">{project.year}</span>
                       </div>
 
@@ -185,7 +211,7 @@ export function ProjectsSection() {
                       </div>
                     </div>
 
-                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3.5">
                       <div className="flex flex-wrap gap-1.5">
                         {project.stack.slice(0, 4).map((tech) => (
                           <span
@@ -232,7 +258,7 @@ export function ProjectsSection() {
                     </div>
                   </InteractiveGlass>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>

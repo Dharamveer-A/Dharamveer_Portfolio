@@ -61,16 +61,16 @@ export function HeroSection() {
   return (
     <SectionWrapper
       id="hero"
-      className="flex min-h-[calc(100vh-5.5rem)] items-center py-10 sm:py-16"
+      className="flex min-h-[min(74vh,640px)] items-center py-8 sm:py-12"
     >
-      <div className="grid w-full items-center gap-10 lg:grid-cols-12 lg:gap-12">
+      <div className="grid w-full items-center gap-8 lg:grid-cols-12 lg:gap-10">
         {/* Left Editorial Column */}
         <div className="min-w-0 lg:col-span-7">
           <div data-drag-slot="heroBadge">
             <p
               data-drag-el="heroBadge"
               data-built="false"
-              className="mb-4 font-display text-xs font-semibold uppercase tracking-[0.18em] text-red-400"
+              className="mb-3 font-display text-xs font-semibold uppercase tracking-[0.18em] text-red-400"
             >
               AI/ML &amp; Software Engineering Portfolio
             </p>
@@ -78,7 +78,7 @@ export function HeroSection() {
 
           <div data-drag-slot="heroTitle" className="relative">
             <div data-drag-el="heroTitle" data-built="false">
-              <h1 className="min-h-[1.12em] font-display text-4xl font-bold tracking-[-0.035em] text-white sm:text-6xl">
+              <h1 className="min-h-[1.1em] font-display text-4xl font-bold tracking-[-0.035em] text-white sm:text-6xl">
                 <TypedText id="hero-name" text={profile.name} growOnType />
               </h1>
 
@@ -103,7 +103,7 @@ export function HeroSection() {
 
           <div data-drag-slot="heroSummary">
             <div data-drag-el="heroSummary" data-built="false">
-              <p className="mt-4 min-h-[2.2em] text-lg font-medium text-zinc-100 sm:text-xl">
+              <p className="mt-3.5 min-h-[1.8em] text-lg font-medium text-zinc-100 sm:text-xl">
                 <TypedText
                   id="hero-role"
                   text="Aspiring AI/ML Engineer · Computer Vision, NLP & Systems Builder"
@@ -111,11 +111,11 @@ export function HeroSection() {
                 />
               </p>
 
-              <p className="mt-3 min-h-[4.2em] max-w-xl text-sm sm:text-base leading-relaxed text-zinc-400">
+              <p className="mt-2.5 min-h-[3.8em] max-w-2xl text-sm sm:text-base leading-relaxed text-zinc-400">
                 <TypedText id="hero-bio" text={profile.summary} />
               </p>
 
-              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-zinc-400">
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-zinc-400">
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="h-3.5 w-3.5 text-red-400" />
                   {profile.location}
@@ -126,8 +126,8 @@ export function HeroSection() {
             </div>
           </div>
 
-          <div data-drag-slot="heroCta" className="mt-8">
-            <div data-drag-el="heroCta" data-built="false" className="space-y-4">
+          <div data-drag-slot="heroCta" className="mt-7">
+            <div data-drag-el="heroCta" data-built="false" className="space-y-3.5">
               <div className="flex flex-wrap items-center gap-3">
                 <a
                   href="#projects"
@@ -232,16 +232,16 @@ export function HeroSection() {
                 </div>
               </div>
 
-              {/* Interactive Nested Metric Rows (click jumps cleanly to section) */}
-              <div className="relative mt-4 space-y-2.5">
+              {/* Interactive Nested Metric Rows */}
+              <div className="relative mt-3.5 space-y-2">
                 {summaryMetrics.map((metric) => (
                   <a
                     key={metric.label}
                     href={metric.href}
-                    className="group/row ios-inner flex items-center justify-between border border-white/[0.08] bg-white/[0.045] px-4 py-3.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-red-500/40 hover:bg-white/[0.09] active:scale-[0.985]"
+                    className="group/row ios-inner flex items-center justify-between border border-white/[0.08] bg-white/[0.045] px-4 py-3 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-red-500/40 hover:bg-white/[0.09] active:scale-[0.985]"
                   >
                     <div className="flex items-center gap-3">
-                      <span className="h-6 w-[3px] rounded-full bg-gradient-to-b from-red-500 to-zinc-400 transition-all duration-200 group-hover/row:h-7 group-hover/row:from-red-400" />
+                      <span className="h-5 w-[3px] rounded-full bg-gradient-to-b from-red-500 to-zinc-400 transition-all duration-200 group-hover/row:h-6 group-hover/row:from-red-400" />
                       <span className="text-xs sm:text-sm text-zinc-300 transition-colors group-hover/row:text-white">
                         {metric.label}
                       </span>
@@ -254,6 +254,21 @@ export function HeroSection() {
                     </div>
                   </a>
                 ))}
+              </div>
+
+              {/* Compact Focus Tags Row */}
+              <div className="mt-3.5 flex flex-wrap gap-2 border-t border-white/[0.08] pt-3.5">
+                {["Computer Vision", "NLP & LLMs", "Odoo ERP", "FastAPI"].map(
+                  (tag) => (
+                    <a
+                      key={tag}
+                      href="#skills"
+                      className="ios-chip border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition-all duration-200 hover:-translate-y-0.5 hover:border-red-500/45 hover:bg-red-500/12 hover:text-white active:scale-[0.95]"
+                    >
+                      {tag}
+                    </a>
+                  )
+                )}
               </div>
             </InteractiveGlass>
           </div>

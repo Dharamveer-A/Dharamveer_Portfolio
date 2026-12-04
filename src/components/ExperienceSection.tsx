@@ -1,7 +1,13 @@
 "use client";
 
 import React from "react";
-import { BadgeCheck, Calendar, MapPin } from "lucide-react";
+import {
+  BadgeCheck,
+  BrainCircuit,
+  Calendar,
+  MapPin,
+  ServerCog,
+} from "lucide-react";
 import { dharamveerData } from "@/data/portfolio";
 import { SectionHeading, SectionWrapper } from "./CanvasFrame";
 import { InteractiveGlass } from "./InteractiveGlass";
@@ -16,19 +22,25 @@ export function ExperienceSection() {
         subtitle="Practical engineering terms spanning Odoo ERP backend customization and applied NLP analytics."
       />
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2">
         {dharamveerData.experiences.map((exp, idx) => {
           const dragId = `exp${idx}`;
+          const Icon = idx === 0 ? ServerCog : BrainCircuit;
 
           return (
             <div key={exp.id} data-drag-slot={dragId}>
               <div data-drag-el={dragId} data-built="false" className="h-full">
-                <InteractiveGlass className="glass-panel ios-card flex h-full flex-col justify-between p-6 sm:p-8 transition-all duration-300 hover:-translate-y-1 hover:border-red-500/40">
+                <InteractiveGlass className="glass-panel ios-card group/card flex h-full flex-col justify-between p-6 sm:p-7 transition-colors duration-300 hover:border-red-500/45">
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="ios-chip border border-red-500/30 bg-red-500/10 px-3 py-1 font-medium text-red-300">
-                        {exp.domain}
-                      </span>
+                      <div className="flex items-center gap-2.5">
+                        <span className="ios-chip inline-flex h-8 w-8 items-center justify-center border border-red-500/30 bg-red-500/12 text-red-400 transition-all duration-300 group-hover/card:scale-110 group-hover/card:border-red-400/60 group-hover/card:bg-red-500/20">
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        <span className="ios-chip border border-red-500/30 bg-red-500/10 px-3 py-1 font-medium text-red-300">
+                          {exp.domain}
+                        </span>
+                      </div>
                       <span className="inline-flex items-center gap-1.5 text-zinc-400">
                         <Calendar className="h-3.5 w-3.5 text-red-400" />
                         {exp.duration}
@@ -63,7 +75,7 @@ export function ExperienceSection() {
                       </p>
                     )}
 
-                    <ul className="mt-5 space-y-2.5 text-sm leading-relaxed text-zinc-300">
+                    <ul className="mt-4 space-y-2 text-sm leading-relaxed text-zinc-300">
                       {exp.highlights.map((item) => (
                         <li
                           key={item}
@@ -76,7 +88,7 @@ export function ExperienceSection() {
                     </ul>
                   </div>
 
-                  <div className="mt-6 flex flex-wrap gap-1.5 border-t border-white/[0.08] pt-4">
+                  <div className="mt-5 flex flex-wrap gap-1.5 border-t border-white/[0.08] pt-4">
                     {exp.skills.map((skill) => (
                       <a
                         key={skill}

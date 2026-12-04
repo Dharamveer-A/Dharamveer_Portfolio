@@ -1,5 +1,70 @@
 import React from "react";
 
+export function BrandMark({ className = "h-10 w-10" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <defs>
+        <linearGradient
+          id="brandBg"
+          x1="0"
+          y1="0"
+          x2="64"
+          y2="64"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#22232B" />
+          <stop offset="100%" stopColor="#0B0C10" />
+        </linearGradient>
+        <radialGradient id="brandGlow" cx="0.82" cy="0.18" r="0.65">
+          <stop offset="0%" stopColor="#EF4444" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="#EF4444" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient
+          id="brandCrimson"
+          x1="35"
+          y1="19"
+          x2="50"
+          y2="45"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#FCA5A5" />
+          <stop offset="45%" stopColor="#EF4444" />
+          <stop offset="100%" stopColor="#DC2626" />
+        </linearGradient>
+      </defs>
+      <rect
+        x="2"
+        y="2"
+        width="60"
+        height="60"
+        rx="16"
+        fill="url(#brandBg)"
+        stroke="rgba(255,255,255,0.2)"
+        strokeWidth="2"
+      />
+      <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#brandGlow)" />
+      <path
+        d="M15.5 20H24.5C31.2 20 35.5 24.5 35.5 32C35.5 39.5 31.2 44 24.5 44H15.5V20Z"
+        stroke="#F4F4F6"
+        strokeWidth="4.4"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M36 44L42.8 20L49.5 44M38.3 36.2H47.2"
+        stroke="url(#brandCrimson)"
+        strokeWidth="4.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function GitHubIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
     <svg

@@ -15,9 +15,19 @@ const spaceGrotesk = Space_Grotesk({
   weight: ["500", "600", "700"],
 });
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export const metadata: Metadata = {
   title: `${dharamveerData.profile.name} — AI/ML & Software Engineering Portfolio`,
   description: dharamveerData.profile.summary,
+  icons: {
+    icon: [
+      { url: `${basePath}/icon.svg`, type: "image/svg+xml" },
+      { url: `${basePath}/favicon-32x32.png`, type: "image/png", sizes: "32x32" },
+    ],
+    shortcut: `${basePath}/favicon-32x32.png`,
+    apple: [{ url: `${basePath}/apple-touch-icon.png`, sizes: "180x180" }],
+  },
 };
 
 export default function RootLayout({

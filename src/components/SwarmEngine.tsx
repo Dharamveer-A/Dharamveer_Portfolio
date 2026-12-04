@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { dharamveerData } from "@/data/portfolio";
 import type { SectionId } from "./SwarmContext";
+import { BrandMark } from "./SocialIcons";
 
 type ToolMode = "arrow" | "cross" | "ibeam" | "pen";
 
@@ -990,9 +991,9 @@ export function SwarmEngine({
       {showCenterEmblem && (
         <div
           style={{ top: "42vh", left: "50%" }}
-          className="fixed -translate-x-1/2 -translate-y-1/2 flex h-12 w-12 items-center justify-center rounded-2xl border border-red-500/45 bg-zinc-900/90 font-mono text-sm font-bold text-red-400 shadow-[0_0_32px_rgba(220,38,38,0.3)] backdrop-blur-xl"
+          className="fixed -translate-x-1/2 -translate-y-1/2"
         >
-          DA
+          <BrandMark className="ios-icon h-12 w-12 shadow-[0_0_32px_rgba(220,38,38,0.35)]" />
         </div>
       )}
 

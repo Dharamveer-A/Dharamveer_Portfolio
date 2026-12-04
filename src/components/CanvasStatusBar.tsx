@@ -7,7 +7,7 @@ import { dharamveerData } from "@/data/portfolio";
 export function CanvasStatusBar() {
   return (
     <footer className="border-t border-white/[0.08] bg-black/25 backdrop-blur-xl">
-      <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-zinc-400 sm:px-6">
+      <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-zinc-400 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium text-zinc-200">
             © 2026 {dharamveerData.profile.name}

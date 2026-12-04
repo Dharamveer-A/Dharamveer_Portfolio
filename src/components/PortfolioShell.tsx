@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CanvasToolbar } from "./CanvasToolbar";
 import { PageSpotlight } from "./InteractiveGlass";
+import { PlexusBackdrop } from "./PlexusBackdrop";
 import { SwarmEngine } from "./SwarmEngine";
 import {
   ALL_FRAMES_REVEALED,
@@ -95,10 +96,7 @@ export function PortfolioShell() {
         data-swarm-active={!instantMode ? "true" : "false"}
         className="relative flex min-h-screen flex-col overflow-x-clip"
       >
-        <div
-          aria-hidden="true"
-          className="glass-backdrop-mesh pointer-events-none fixed inset-0 z-0 opacity-60"
-        />
+        <PlexusBackdrop />
 
         <PageSpotlight />
 

@@ -1,14 +1,23 @@
 "use client";
 
 import React, { useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpRight,
   Award,
+  BookOpen,
   Code2,
   ExternalLink,
   GraduationCap,
   Languages,
 } from "lucide-react";
+
+const CORE_COURSEWORK = [
+  { title: "Data Structures & Algorithms", note: "C++ · Graphs, Trees, DP" },
+  { title: "Object-Oriented Design", note: "Modular Architecture & ORM" },
+  { title: "Database Systems & SQL", note: "PostgreSQL · SQLite Schemas" },
+  { title: "Machine Learning & Vision", note: "OpenCV · MediaPipe · NLP" },
+];
 import { dharamveerData } from "@/data/portfolio";
 import { SectionHeading, SectionWrapper } from "./CanvasFrame";
 import { InteractiveGlass } from "./InteractiveGlass";
@@ -59,6 +68,7 @@ const SKILL_CONTEXT: Record<string, { detail: string; href: string; target: stri
 };
 
 export function SkillsSection() {
+  const prefersReducedMotion = useReducedMotion();
   const { leetcode, skillGroups, profile } = dharamveerData;
   const { cursorsEnabled, instantMode, leetcodeSolvedDisplay } = useSwarm();
 
@@ -85,12 +95,12 @@ export function SkillsSection() {
         subtitle="Core programming languages, machine learning frameworks, problem-solving stats, and university background."
       />
 
-      <div className="space-y-6">
+      <div className="space-y-5">
         {/* Top Row: Interactive LeetCode + Education */}
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-5 lg:grid-cols-12">
           <div data-drag-slot="skillLc" className="min-w-0 lg:col-span-7">
             <div data-drag-el="skillLc" data-built="false" className="h-full">
-              <InteractiveGlass className="glass-panel ios-card flex h-full flex-col justify-between p-6 sm:p-7">
+              <InteractiveGlass className="glass-panel ios-card flex h-full flex-col justify-between p-5 sm:p-6">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
                     <div className="flex items-center gap-2">
@@ -230,7 +240,7 @@ export function SkillsSection() {
 
           <div data-drag-slot="skillEdu" className="min-w-0 lg:col-span-5">
             <div data-drag-el="skillEdu" data-built="false" className="h-full">
-              <InteractiveGlass className="glass-panel ios-card flex h-full flex-col justify-between gap-6 p-6 sm:p-7">
+              <InteractiveGlass className="glass-panel ios-card flex h-full flex-col justify-between gap-4 p-5 sm:p-6">
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-2 border-b border-white/[0.08] pb-3.5 font-display text-lg font-semibold text-white">
                     <GraduationCap className="h-4 w-4 text-red-400" />
@@ -242,7 +252,7 @@ export function SkillsSection() {
                   <p className="text-sm leading-relaxed text-zinc-300">
                     {profile.college}
                   </p>
-                  <div className="pt-2 flex flex-wrap gap-2 text-xs text-zinc-300">
+                  <div className="pt-1 flex flex-wrap gap-2 text-xs text-zinc-300">
                     <span className="ios-chip border border-white/[0.1] bg-white/[0.045] px-3 py-1">
                       Roll ID: {profile.rollId}
                     </span>
@@ -252,7 +262,29 @@ export function SkillsSection() {
                   </div>
                 </div>
 
-                <div className="border-t border-white/[0.08] pt-4">
+                <div>
+                  <div className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                    <BookOpen className="h-3.5 w-3.5 text-red-400" />
+                    <span>Core CSE Focus</span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {CORE_COURSEWORK.map((course) => (
+                      <div
+                        key={course.title}
+                        className="ios-inner border border-white/[0.08] bg-white/[0.03] px-3 py-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-red-500/45 hover:bg-white/[0.06] hover:shadow-[0_8px_20px_rgba(220,38,38,0.12)]"
+                      >
+                        <div className="text-xs font-semibold text-zinc-100">
+                          {course.title}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-zinc-400">
+                          {course.note}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="border-t border-white/[0.08] pt-3.5">
                   <div className="mb-2.5 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-400">
                     <Languages className="h-3.5 w-3.5 text-red-400" />
                     <span>Languages Spoken</span>
@@ -274,14 +306,14 @@ export function SkillsSection() {
         </div>
 
         {/* Interactive Skill Panels (click any chip for proof/project shortcut) */}
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-3">
           {skillGroups.map((group, idx) => {
             const dragId = `skillStack${idx}`;
 
             return (
               <div key={group.id} data-drag-slot={dragId} className="min-w-0">
                 <div data-drag-el={dragId} data-built="false" className="h-full">
-                  <InteractiveGlass className="glass-panel ios-card h-full p-6">
+                  <InteractiveGlass className="glass-panel ios-card h-full p-5 sm:p-6">
                     <div className="mb-4 flex items-center gap-2.5 border-b border-white/[0.08] pb-3">
                       <span className="h-4 w-[3px] rounded-full bg-gradient-to-b from-red-500 to-zinc-400" />
                       <h3 className="font-display text-base font-semibold text-white">
@@ -297,10 +329,10 @@ export function SkillsSection() {
                             key={item.name}
                             type="button"
                             onClick={() => setSelectedSkill(item.name)}
-                            className={`ios-chip border px-3.5 py-1.5 text-xs font-medium transition-all active:scale-[0.95] ${
+                            className={`ios-chip border px-3.5 py-1.5 text-xs font-medium transition-all duration-200 active:scale-[0.95] ${
                               isSelected
-                                ? "border-red-500/50 bg-red-500/18 text-white shadow-[0_4px_14px_rgba(220,38,38,0.2)]"
-                                : "border-white/[0.1] bg-white/[0.045] text-zinc-200 hover:-translate-y-0.5 hover:border-red-500/40 hover:bg-white/[0.1] hover:text-white"
+                                ? "border-red-500/50 bg-red-500/18 text-white shadow-[0_6px_18px_rgba(220,38,38,0.22)]"
+                                : "border-white/[0.1] bg-white/[0.045] text-zinc-200 hover:-translate-y-0.5 hover:translate-x-0.5 hover:border-red-500/45 hover:bg-red-500/10 hover:text-white hover:shadow-[0_6px_16px_rgba(220,38,38,0.14)]"
                             }`}
                           >
                             {item.name}
@@ -316,11 +348,20 @@ export function SkillsSection() {
         </div>
 
         {/* Live Selected Skill Context Strip */}
-        <div className="ios-bar flex flex-wrap items-center justify-between gap-3 border border-white/[0.09] bg-white/[0.04] px-5 py-3.5 backdrop-blur-xl">
-          <p className="text-xs sm:text-sm text-zinc-300">
-            <span className="font-semibold text-red-400">{selectedSkill}:</span>{" "}
-            {activeContext.detail}
-          </p>
+        <div className="ios-bar flex flex-wrap items-center justify-between gap-3 border border-white/[0.09] bg-white/[0.04] px-5 py-3.5 backdrop-blur-xl transition-colors hover:border-white/[0.16]">
+          <AnimatePresence mode="wait">
+            <motion.p
+              key={selectedSkill}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -5 }}
+              transition={{ duration: 0.18, ease: "easeOut" }}
+              className="text-xs sm:text-sm text-zinc-300"
+            >
+              <span className="font-semibold text-red-400">{selectedSkill}:</span>{" "}
+              {activeContext.detail}
+            </motion.p>
+          </AnimatePresence>
           <a
             href={activeContext.href}
             target={activeContext.href.startsWith("http") ? "_blank" : undefined}

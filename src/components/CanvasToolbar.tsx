@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { dharamveerData } from "@/data/portfolio";
 import type { SectionId } from "./SwarmContext";
+import { BrandMark } from "./SocialIcons";
 
 interface CanvasToolbarProps {
   chromeVisible: boolean;
@@ -22,7 +23,6 @@ export function CanvasToolbar({ chromeVisible }: CanvasToolbarProps) {
   const prefersReducedMotion = useReducedMotion();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
   const [activeSection, setActiveSection] = useState<SectionId>("hero");
   const [hoveredId, setHoveredId] = useState<SectionId | null>(null);
 
@@ -32,13 +32,7 @@ export function CanvasToolbar({ chromeVisible }: CanvasToolbarProps) {
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
-      setScrolled(y > 32);
-
-      const maxScroll =
-        document.documentElement.scrollHeight - window.innerHeight;
-      setScrollProgress(
-        maxScroll > 0 ? Math.min(1, Math.max(0, y / maxScroll)) : 0
-      );
+      setScrolled(y > 28);
 
       if (performance.now() < clickLockUntilRef.current) return;
 
@@ -88,8 +82,8 @@ export function CanvasToolbar({ chromeVisible }: CanvasToolbarProps) {
           : "border-b border-transparent bg-transparent"
       }`}
     >
-      <div className="mx-auto flex w-full max-w-[1160px] items-center justify-between gap-5 px-4 py-5 sm:px-6">
-        {/* Brand Wordmark (iOS App Icon Squircle) */}
+      <div className="mx-auto flex w-full max-w-[1240px] items-center justify-between gap-5 px-4 py-4 sm:px-6 lg:px-8">
+        {/* Custom Brand Icon + Wordmark */}
         <div data-drag-slot="navBrand" className="min-w-0 shrink-0">
           <a
             href="#hero"
@@ -98,9 +92,7 @@ export function CanvasToolbar({ chromeVisible }: CanvasToolbarProps) {
             data-built="false"
             className="group/brand inline-flex items-center gap-3 min-w-0 transition-transform active:scale-[0.97]"
           >
-            <span className="ios-icon flex h-10 w-10 shrink-0 items-center justify-center border border-white/15 bg-gradient-to-br from-red-500 to-zinc-800 font-display text-sm font-bold text-white shadow-[0_10px_26px_rgba(220,38,38,0.28)] transition-all duration-300 group-hover/brand:border-red-400/50 group-hover/brand:shadow-[0_12px_30px_rgba(220,38,38,0.42)]">
-              DA
-            </span>
+            <BrandMark className="ios-icon h-10 w-10 shrink-0 shadow-[0_10px_26px_rgba(220,38,38,0.26)] transition-transform duration-300 group-hover/brand:scale-[1.04]" />
             <span className="font-display text-base sm:text-lg font-semibold tracking-tight text-white transition-colors group-hover/brand:text-red-200 truncate">
               {dharamveerData.profile.name}
             </span>
@@ -214,14 +206,6 @@ export function CanvasToolbar({ chromeVisible }: CanvasToolbarProps) {
         </div>
       </div>
 
-      {chromeVisible && scrolled && (
-        <div
-          aria-hidden="true"
-          style={{ transform: `scaleX(${scrollProgress.toFixed(4)})` }}
-          className="h-[2px] w-full origin-left bg-gradient-to-r from-red-600 via-red-400 to-zinc-300/75"
-        />
-      )}
-
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
@@ -231,7 +215,7 @@ export function CanvasToolbar({ chromeVisible }: CanvasToolbarProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
-            className="mx-auto max-w-[1160px] px-4 pb-3.5 lg:hidden"
+            className="mx-auto max-w-[1240px] px-4 pb-3.5 sm:px-6 lg:hidden"
           >
             <nav
               aria-label="Mobile sections"
