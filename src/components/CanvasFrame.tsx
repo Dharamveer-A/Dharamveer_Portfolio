@@ -23,7 +23,9 @@ export function SectionWrapper({
   return (
     <section
       id={id}
-      className={`relative scroll-mt-24 py-16 sm:py-24 ${
+      className={`relative ${
+        id === "hero" ? "scroll-mt-0" : "scroll-mt-24"
+      } py-16 sm:py-24 ${
         band ? "border-y border-white/[0.06] bg-white/[0.02]" : ""
       } ${className}`}
     >

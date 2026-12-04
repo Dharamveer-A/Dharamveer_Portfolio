@@ -1,26 +1,83 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, ExternalLink, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  ExternalLink,
+  X,
+} from "lucide-react";
 import { dharamveerData, type ProjectItem } from "@/data/portfolio";
 import { SectionHeading, SectionWrapper } from "./CanvasFrame";
+import { InteractiveGlass } from "./InteractiveGlass";
 import { TypedText } from "./SwarmContext";
 import { GitHubIcon } from "./SocialIcons";
 
+type ProjectFilter = "all" | "ai" | "systems";
+
+const FILTER_OPTIONS: Array<{ id: ProjectFilter; label: string }> = [
+  { id: "all", label: "All Projects" },
+  { id: "ai", label: "AI / ML & Vision" },
+  { id: "systems", label: "Full-Stack & Systems" },
+];
+
 export function ProjectsSection() {
+  const prefersReducedMotion = useReducedMotion();
+  const [filter, setFilter] = useState<ProjectFilter>("all");
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
     null
   );
 
+  const visibleProjects = dharamveerData.projects.filter((project) => {
+    if (filter === "all") return true;
+    const isAi =
+      project.id === "smart-attendance" ||
+      project.id === "skillgap-ai" ||
+      project.id === "uniora";
+    if (filter === "ai") return isAi;
+    return project.id === "telecloud" || project.id === "uniora";
+  });
+
   useEffect(() => {
     if (!selectedProject) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedProject(null);
+      if (e.key === "Escape") {
+        setSelectedProject(null);
+      } else if (e.key === "ArrowRight") {
+        const idx = dharamveerData.projects.findIndex(
+          (p) => p.id === selectedProject.id
+        );
+        const next =
+          dharamveerData.projects[(idx + 1) % dharamveerData.projects.length];
+        setSelectedProject(next);
+      } else if (e.key === "ArrowLeft") {
+        const idx = dharamveerData.projects.findIndex(
+          (p) => p.id === selectedProject.id
+        );
+        const prev =
+          dharamveerData.projects[
+            (idx - 1 + dharamveerData.projects.length) %
+              dharamveerData.projects.length
+          ];
+        setSelectedProject(prev);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedProject]);
+
+  const stepSelectedProject = (delta: 1 | -1) => {
+    if (!selectedProject) return;
+    const idx = dharamveerData.projects.findIndex(
+      (p) => p.id === selectedProject.id
+    );
+    const nextIdx =
+      (idx + delta + dharamveerData.projects.length) %
+      dharamveerData.projects.length;
+    setSelectedProject(dharamveerData.projects[nextIdx]);
+  };
 
   return (
     <>
@@ -31,110 +88,157 @@ export function ProjectsSection() {
           subtitle="End-to-end builds across real-time computer vision, encrypted cloud drives, NLP skill analytics, and FastAPI services."
         />
 
+        {/* Interactive iOS Frosted Segmented Filter */}
+        <div className="-mt-4 mb-8">
+          <div
+            role="tablist"
+            aria-label="Filter projects by category"
+            className="ios-bar inline-flex w-fit flex-wrap items-center gap-1 border border-white/[0.1] bg-white/[0.045] p-1.5 backdrop-blur-xl"
+          >
+            {FILTER_OPTIONS.map((opt) => {
+              const active = filter === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFilter(opt.id)}
+                  className={`ios-chip relative px-3.5 py-1.5 text-xs font-medium transition-colors active:scale-[0.96] ${
+                    active ? "text-white" : "text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="proj-filter-pill"
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 380, damping: 30 }
+                      }
+                      aria-hidden="true"
+                      className="ios-chip absolute inset-0 -z-10 border border-red-500/35 bg-red-500/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
+                    />
+                  )}
+                  <span className="relative z-10">{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="grid gap-6 md:grid-cols-2">
-          {dharamveerData.projects.map((project, idx) => {
+          {visibleProjects.map((project, idx) => {
             const dragId = `proj${idx}`;
 
             return (
               <div key={project.id} data-drag-slot={dragId}>
-                <article
+                <div
                   data-drag-el={dragId}
-                  data-built="false"
-                  onClick={() => setSelectedProject(project)}
-                  className="glass-panel group/card flex h-full cursor-pointer flex-col justify-between rounded-[28px] p-6 sm:p-7 transition-all duration-300 hover:-translate-y-1.5 hover:border-red-500/45"
+                  data-built={filter === "all" ? "false" : "true"}
+                  className="h-full"
                 >
-                  <div>
-                    <div className="mb-4 flex items-center justify-between gap-2 text-xs">
-                      <span className="rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1 font-medium text-red-300">
-                        {project.category}
-                      </span>
-                      <span className="text-zinc-400">{project.year}</span>
-                    </div>
-
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="min-h-[1.35em] font-display text-xl font-bold tracking-tight text-white transition-colors group-hover/card:text-red-300">
-                          <TypedText
-                            id={`proj-title-${idx}`}
-                            text={project.name}
-                          />
-                        </h3>
-                        <p className="mt-0.5 text-xs font-medium text-zinc-400">
-                          {project.subtitle}
-                        </p>
+                  <InteractiveGlass
+                    onClick={() => setSelectedProject(project)}
+                    className="glass-panel ios-card group/card flex h-full cursor-pointer flex-col justify-between p-6 sm:p-7 transition-all duration-300 hover:-translate-y-1.5 hover:border-red-500/45 active:scale-[0.99]"
+                  >
+                    <div>
+                      <div className="mb-4 flex items-center justify-between gap-2 text-xs">
+                        <span className="ios-chip border border-red-500/30 bg-red-500/10 px-3 py-1 font-medium text-red-300">
+                          {project.category}
+                        </span>
+                        <span className="text-zinc-400">{project.year}</span>
                       </div>
-                      <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-hover/card:translate-x-0.5 group-hover/card:-translate-y-0.5 group-hover/card:text-red-400" />
+
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h3 className="min-h-[1.35em] font-display text-xl font-bold tracking-tight text-white transition-colors group-hover/card:text-red-300">
+                            {filter === "all" ? (
+                              <TypedText
+                                id={`proj-title-${idx}`}
+                                text={project.name}
+                              />
+                            ) : (
+                              project.name
+                            )}
+                          </h3>
+                          <p className="mt-0.5 text-xs font-medium text-zinc-400">
+                            {project.subtitle}
+                          </p>
+                        </div>
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-hover/card:translate-x-0.5 group-hover/card:-translate-y-0.5 group-hover/card:text-red-400" />
+                      </div>
+
+                      <p className="mt-3.5 text-sm leading-relaxed text-zinc-300">
+                        {project.summary}
+                      </p>
+
+                      <div className="mt-4 flex flex-wrap gap-1.5">
+                        {project.metrics.map((metric) => (
+                          <span
+                            key={metric}
+                            className="ios-chip border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-200"
+                          >
+                            {metric}
+                          </span>
+                        ))}
+                      </div>
                     </div>
 
-                    <p className="mt-3.5 text-sm leading-relaxed text-zinc-300">
-                      {project.summary}
-                    </p>
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
+                      <div className="flex flex-wrap gap-1.5">
+                        {project.stack.slice(0, 4).map((tech) => (
+                          <span
+                            key={tech}
+                            className="ios-chip bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-zinc-300"
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
 
-                    <div className="mt-4 flex flex-wrap gap-1.5">
-                      {project.metrics.map((metric) => (
-                        <span
-                          key={metric}
-                          className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-200"
-                        >
-                          {metric}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
-                    <div className="flex flex-wrap gap-1.5">
-                      {project.stack.slice(0, 4).map((tech) => (
-                        <span
-                          key={tech}
-                          className="rounded-full bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-zinc-300"
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div
-                      className="flex items-center gap-2 shrink-0"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setSelectedProject(project)}
-                        className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-medium text-zinc-100 backdrop-blur-md transition-colors hover:border-red-500/45 hover:bg-white/[0.12]"
+                      <div
+                        className="flex items-center gap-2 shrink-0"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        Details
-                      </button>
-                      <a
-                        href={project.githubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`${project.name} GitHub repository`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-zinc-300 transition-colors hover:border-red-500/45 hover:text-white"
-                      >
-                        <GitHubIcon className="h-3.5 w-3.5" />
-                      </a>
-                      {project.liveUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedProject(project)}
+                          className="ios-chip border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-zinc-100 backdrop-blur-md transition-all hover:border-red-500/45 hover:bg-white/[0.12] active:scale-[0.95]"
+                        >
+                          Details
+                        </button>
                         <a
-                          href={project.liveUrl}
+                          href={project.githubUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          aria-label={`${project.name} live demo`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-red-500/35 bg-red-500/15 text-red-300 transition-colors hover:bg-red-500/25"
+                          aria-label={`${project.name} GitHub repository`}
+                          className="ios-chip inline-flex h-8 w-8 items-center justify-center border border-white/15 bg-white/[0.05] text-zinc-300 transition-all hover:border-red-500/45 hover:text-white active:scale-[0.94]"
                         >
-                          <ExternalLink className="h-3.5 w-3.5" />
+                          <GitHubIcon className="h-3.5 w-3.5" />
                         </a>
-                      )}
+                        {project.liveUrl && (
+                          <a
+                            href={project.liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`${project.name} live demo`}
+                            className="ios-chip inline-flex h-8 w-8 items-center justify-center border border-red-500/35 bg-red-500/15 text-red-300 transition-all hover:bg-red-500/25 active:scale-[0.94]"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </article>
+                  </InteractiveGlass>
+                </div>
               </div>
             );
           })}
         </div>
       </SectionWrapper>
 
-      {/* Frosted Glass Project Details Modal */}
+      {/* Interactive iOS Squircle Frosted Project Modal */}
       <AnimatePresence>
         {selectedProject && (
           <motion.div
@@ -153,7 +257,7 @@ export function ProjectsSection() {
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               transition={{ type: "spring", stiffness: 360, damping: 28 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative max-h-[88dvh] w-full max-w-xl overflow-y-auto rounded-[28px] border border-white/15 bg-[#111218]/95 p-6 text-zinc-100 shadow-[0_32px_90px_rgba(0,0,0,0.88)] backdrop-blur-2xl sm:p-7"
+              className="ios-shell relative max-h-[88dvh] w-full max-w-xl overflow-y-auto border border-white/15 bg-[#111218]/95 p-6 text-zinc-100 shadow-[0_32px_90px_rgba(0,0,0,0.88)] backdrop-blur-2xl sm:p-7"
             >
               <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
                 <div>
@@ -171,7 +275,7 @@ export function ProjectsSection() {
                   type="button"
                   onClick={() => setSelectedProject(null)}
                   aria-label="Close modal"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-zinc-300 hover:bg-white/[0.14] hover:text-white"
+                  className="ios-icon inline-flex h-9 w-9 items-center justify-center border border-white/15 bg-white/[0.06] text-zinc-300 transition-transform hover:bg-white/[0.14] hover:text-white active:scale-[0.94]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -196,7 +300,7 @@ export function ProjectsSection() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-white/[0.08] bg-white/[0.04] p-4">
+                <div className="ios-inner border border-white/[0.08] bg-white/[0.04] p-4">
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
                     Key Highlights
                   </h4>
@@ -218,7 +322,7 @@ export function ProjectsSection() {
                     {selectedProject.stack.map((tech) => (
                       <span
                         key={tech}
-                        className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-medium text-zinc-200"
+                        className="ios-chip border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-medium text-zinc-200"
                       >
                         {tech}
                       </span>
@@ -227,27 +331,50 @@ export function ProjectsSection() {
                 </div>
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5 border-t border-white/10 pt-4">
-                <a
-                  href={selectedProject.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-medium text-zinc-200 hover:bg-white/[0.12] hover:text-white"
-                >
-                  <GitHubIcon className="h-3.5 w-3.5" />
-                  <span>View Repository</span>
-                </a>
-                {selectedProject.liveUrl && (
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 pt-4">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => stepSelectedProject(-1)}
+                    aria-label="Previous project"
+                    className="ios-chip inline-flex items-center gap-1 border border-white/15 bg-white/[0.05] px-3 py-2 text-xs font-medium text-zinc-300 hover:border-red-500/45 hover:text-white active:scale-[0.95]"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>Prev</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepSelectedProject(1)}
+                    aria-label="Next project"
+                    className="ios-chip inline-flex items-center gap-1 border border-white/15 bg-white/[0.05] px-3 py-2 text-xs font-medium text-zinc-300 hover:border-red-500/45 hover:text-white active:scale-[0.95]"
+                  >
+                    <span>Next</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
                   <a
-                    href={selectedProject.liveUrl}
+                    href={selectedProject.githubUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-xs font-semibold text-white hover:from-red-500 hover:to-rose-600"
+                    className="ios-pill inline-flex items-center gap-2 border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-medium text-zinc-200 hover:bg-white/[0.12] hover:text-white"
                   >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    <span>Open Live App</span>
+                    <GitHubIcon className="h-3.5 w-3.5" />
+                    <span>View Repository</span>
                   </a>
-                )}
+                  {selectedProject.liveUrl && (
+                    <a
+                      href={selectedProject.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ios-pill inline-flex items-center gap-2 bg-gradient-to-r from-red-600 to-rose-700 px-4 py-2 text-xs font-semibold text-white hover:from-red-500 hover:to-rose-600"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span>Open Live App</span>
+                    </a>
+                  )}
+                </div>
               </div>
             </motion.div>
           </motion.div>

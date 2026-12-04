@@ -302,7 +302,8 @@ export function SwarmEngine({
           height:4px;
           border:1.5px solid ${color};
           background:rgba(239,68,68,0.06);
-          border-radius:22px;
+          border-radius:26px;
+          corner-shape:squircle;
           pointer-events:none;
           backdrop-filter:blur(4px);
           box-shadow:0 0 0 1px ${color}25;

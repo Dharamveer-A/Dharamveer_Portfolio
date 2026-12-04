@@ -20,7 +20,12 @@ export function CanvasStatusBar() {
 
         <a
           href="#hero"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-red-500/45 hover:text-white"
+          onClick={(e) => {
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            window.history.replaceState(null, "", "#hero");
+          }}
+          className="ios-chip inline-flex items-center gap-1.5 border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-zinc-300 transition-all hover:-translate-y-0.5 hover:border-red-500/45 hover:bg-white/[0.09] hover:text-white active:scale-[0.97]"
         >
           <span>Back to top</span>
           <ArrowUp className="h-3.5 w-3.5 text-red-400" />

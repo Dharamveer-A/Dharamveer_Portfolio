@@ -2,16 +2,29 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { ArrowRight, Check, Copy, ExternalLink, MapPin } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Copy,
+  ExternalLink,
+  MapPin,
+} from "lucide-react";
 import { dharamveerData } from "@/data/portfolio";
 import { SectionWrapper } from "./CanvasFrame";
+import { InteractiveGlass } from "./InteractiveGlass";
 import { TypedText, useSwarm } from "./SwarmContext";
 import { GitHubIcon, LinkedInIcon } from "./SocialIcons";
 
 export function HeroSection() {
   const [copied, setCopied] = useState(false);
-  const { cursorsEnabled, instantMode, heroSelectionFlash, heroPenDrawn, leetcodeSolvedDisplay } =
-    useSwarm();
+  const {
+    cursorsEnabled,
+    instantMode,
+    heroSelectionFlash,
+    heroPenDrawn,
+    leetcodeSolvedDisplay,
+  } = useSwarm();
 
   const { profile, leetcode, projects, experiences } = dharamveerData;
   const displayedSolved =
@@ -27,10 +40,28 @@ export function HeroSection() {
     }
   };
 
+  const summaryMetrics = [
+    {
+      label: "LeetCode Problems Solved",
+      value: displayedSolved,
+      href: "#skills",
+    },
+    {
+      label: "Shipped Engineering Projects",
+      value: projects.length,
+      href: "#projects",
+    },
+    {
+      label: "Industry Internships",
+      value: experiences.length,
+      href: "#experience",
+    },
+  ];
+
   return (
     <SectionWrapper
       id="hero"
-      className="flex min-h-[calc(100vh-5rem)] items-center py-10 sm:py-16"
+      className="flex min-h-[calc(100vh-5.5rem)] items-center py-10 sm:py-16"
     >
       <div className="grid w-full items-center gap-10 lg:grid-cols-12 lg:gap-12">
         {/* Left Editorial Column */}
@@ -100,16 +131,16 @@ export function HeroSection() {
               <div className="flex flex-wrap items-center gap-3">
                 <a
                   href="#projects"
-                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-red-600 to-rose-700 px-6 py-3 text-sm font-semibold text-white shadow-[0_14px_34px_rgba(220,38,38,0.32)] transition-all hover:-translate-y-0.5 hover:from-red-500 hover:to-rose-600"
+                  className="group/btn ios-pill inline-flex items-center gap-2 bg-gradient-to-r from-red-600 to-rose-700 px-6 py-3 text-sm font-semibold text-white shadow-[0_14px_34px_rgba(220,38,38,0.32)] transition-all hover:-translate-y-0.5 hover:from-red-500 hover:to-rose-600 active:scale-[0.97]"
                 >
                   <span>View Projects</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
                 </a>
 
                 <button
                   type="button"
                   onClick={handleCopyEmail}
-                  className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-white/[0.06] px-5 py-3 text-sm font-medium text-zinc-100 backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:border-red-500/45 hover:bg-white/[0.11] max-w-full"
+                  className="ios-pill inline-flex items-center gap-2 border border-white/[0.14] bg-white/[0.06] px-5 py-3 text-sm font-medium text-zinc-100 backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:border-red-500/45 hover:bg-white/[0.11] active:scale-[0.97] max-w-full"
                 >
                   {copied ? (
                     <>
@@ -130,7 +161,7 @@ export function HeroSection() {
                   href={profile.links.github}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-zinc-300 backdrop-blur-md transition-colors hover:border-red-500/45 hover:bg-white/[0.09] hover:text-white"
+                  className="ios-chip inline-flex items-center gap-1.5 border border-white/[0.1] bg-white/[0.045] px-3.5 py-2 text-xs font-medium text-zinc-300 backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-red-500/45 hover:bg-white/[0.1] hover:text-white active:scale-[0.96]"
                 >
                   <GitHubIcon className="h-3.5 w-3.5" />
                   <span>GitHub</span>
@@ -139,7 +170,7 @@ export function HeroSection() {
                   href={profile.links.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-zinc-300 backdrop-blur-md transition-colors hover:border-red-500/45 hover:bg-white/[0.09] hover:text-white"
+                  className="ios-chip inline-flex items-center gap-1.5 border border-white/[0.1] bg-white/[0.045] px-3.5 py-2 text-xs font-medium text-zinc-300 backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-red-500/45 hover:bg-white/[0.1] hover:text-white active:scale-[0.96]"
                 >
                   <LinkedInIcon className="h-3.5 w-3.5" />
                   <span>LinkedIn</span>
@@ -148,7 +179,7 @@ export function HeroSection() {
                   href={profile.links.leetcode}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-zinc-300 backdrop-blur-md transition-colors hover:border-red-500/45 hover:bg-white/[0.09] hover:text-white"
+                  className="ios-chip inline-flex items-center gap-1.5 border border-white/[0.1] bg-white/[0.045] px-3.5 py-2 text-xs font-medium text-zinc-300 backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-red-500/45 hover:bg-white/[0.1] hover:text-white active:scale-[0.96]"
                 >
                   <span>LeetCode</span>
                   <ExternalLink className="h-3 w-3 text-red-400" />
@@ -157,7 +188,7 @@ export function HeroSection() {
                   href={profile.links.devfolio}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-zinc-300 backdrop-blur-md transition-colors hover:border-red-500/45 hover:bg-white/[0.09] hover:text-white"
+                  className="ios-chip inline-flex items-center gap-1.5 border border-white/[0.1] bg-white/[0.045] px-3.5 py-2 text-xs font-medium text-zinc-300 backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-red-500/45 hover:bg-white/[0.1] hover:text-white active:scale-[0.96]"
                 >
                   <span>Devfolio</span>
                   <ExternalLink className="h-3 w-3 text-red-400" />
@@ -167,82 +198,65 @@ export function HeroSection() {
           </div>
         </div>
 
-        {/* Right Signature Frosted Glass Summary Panel */}
+        {/* Right Signature Interactive iOS Squircle Frosted Glass Panel */}
         <div data-drag-slot="heroPhoto" className="min-w-0 lg:col-span-5">
-          <aside
-            data-drag-el="heroPhoto"
-            data-built="false"
-            className="hero-glass-shell rounded-[32px] p-5 sm:p-6"
-          >
-            {/* Nested Identity Row */}
-            <div className="relative flex items-center gap-4 rounded-[22px] border border-white/[0.1] bg-white/[0.04] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-              <div className="relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-zinc-900 shadow-lg">
-                <Image
-                  src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/dharamveer.jpg`}
-                  alt="Dharamveer A portrait"
-                  fill
-                  sizes="(max-width: 640px) 80px, 96px"
-                  style={{
-                    objectPosition: "60% 54%",
-                    transform: "scale(1.35)",
-                    transformOrigin: "60% 52%",
-                  }}
-                  className="object-cover"
-                  priority
-                />
-              </div>
-              <div className="min-w-0">
-                <p className="font-display text-lg font-semibold text-white truncate">
-                  {profile.name}
-                </p>
-                <p className="mt-0.5 text-xs sm:text-sm text-zinc-300">
-                  Third-Year B.E. CSE
-                </p>
-                <p className="mt-1 text-xs text-red-400">
-                  KPRIET · Coimbatore
-                </p>
-              </div>
-            </div>
-
-            {/* Nested Frosted Metric Rows */}
-            <div className="relative mt-4 space-y-2.5">
-              <div className="flex items-center justify-between rounded-[18px] border border-white/[0.08] bg-white/[0.045] px-4 py-3.5 backdrop-blur-md">
-                <div className="flex items-center gap-3">
-                  <span className="h-6 w-[3px] rounded-full bg-gradient-to-b from-red-500 to-zinc-400" />
-                  <span className="text-xs sm:text-sm text-zinc-300">
-                    LeetCode Problems Solved
-                  </span>
+          <div data-drag-el="heroPhoto" data-built="false">
+            <InteractiveGlass className="hero-glass-shell ios-shell p-5 sm:p-6 transition-transform duration-300 hover:-translate-y-1">
+              {/* Nested Identity Row */}
+              <div className="ios-inner group/photo relative flex items-center gap-4 border border-white/[0.1] bg-white/[0.045] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:border-white/20">
+                <div className="ios-icon relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden border border-white/15 bg-zinc-900 shadow-lg">
+                  <Image
+                    src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/dharamveer.jpg`}
+                    alt="Dharamveer A portrait"
+                    fill
+                    sizes="(max-width: 640px) 80px, 96px"
+                    style={{
+                      objectPosition: "60% 54%",
+                      transform: "scale(1.35)",
+                      transformOrigin: "60% 52%",
+                    }}
+                    className="object-cover transition-transform duration-500 group-hover/photo:scale-[1.42]"
+                    priority
+                  />
                 </div>
-                <span className="font-display text-lg font-bold tabular-nums text-white">
-                  {displayedSolved}
-                </span>
+                <div className="min-w-0">
+                  <p className="font-display text-lg font-semibold text-white truncate">
+                    {profile.name}
+                  </p>
+                  <p className="mt-0.5 text-xs sm:text-sm text-zinc-300">
+                    Third-Year B.E. CSE
+                  </p>
+                  <p className="mt-1 text-xs text-red-400">
+                    KPRIET · Coimbatore
+                  </p>
+                </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-[18px] border border-white/[0.08] bg-white/[0.045] px-4 py-3.5 backdrop-blur-md">
-                <div className="flex items-center gap-3">
-                  <span className="h-6 w-[3px] rounded-full bg-gradient-to-b from-red-500 to-zinc-400" />
-                  <span className="text-xs sm:text-sm text-zinc-300">
-                    Shipped Engineering Projects
-                  </span>
-                </div>
-                <span className="font-display text-lg font-bold text-white">
-                  {projects.length}
-                </span>
+              {/* Interactive Nested Metric Rows (click jumps cleanly to section) */}
+              <div className="relative mt-4 space-y-2.5">
+                {summaryMetrics.map((metric) => (
+                  <a
+                    key={metric.label}
+                    href={metric.href}
+                    className="group/row ios-inner flex items-center justify-between border border-white/[0.08] bg-white/[0.045] px-4 py-3.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-red-500/40 hover:bg-white/[0.09] active:scale-[0.985]"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="h-6 w-[3px] rounded-full bg-gradient-to-b from-red-500 to-zinc-400 transition-all duration-200 group-hover/row:h-7 group-hover/row:from-red-400" />
+                      <span className="text-xs sm:text-sm text-zinc-300 transition-colors group-hover/row:text-white">
+                        {metric.label}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-display text-lg font-bold tabular-nums text-white">
+                        {metric.value}
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 text-zinc-500 opacity-0 -translate-x-1 transition-all duration-200 group-hover/row:opacity-100 group-hover/row:translate-x-0 group-hover/row:text-red-400" />
+                    </div>
+                  </a>
+                ))}
               </div>
-
-              <div className="flex items-center justify-between rounded-[18px] border border-white/[0.08] bg-white/[0.045] px-4 py-3.5 backdrop-blur-md">
-                <div className="flex items-center gap-3">
-                  <span className="h-6 w-[3px] rounded-full bg-gradient-to-b from-red-500 to-zinc-400" />
-                  <span className="text-xs sm:text-sm text-zinc-300">
-                    Industry Internships
-                  </span>
-                </div>
-                <span className="font-display text-lg font-bold text-white">
-                  {experiences.length}
-                </span>
-              </div>
-            </div>
-          </aside>
+            </InteractiveGlass>
+          </div>
         </div>
       </div>
     </SectionWrapper>
