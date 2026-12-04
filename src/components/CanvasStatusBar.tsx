@@ -1,40 +1,30 @@
 "use client";
 
 import React from "react";
+import { ArrowUp } from "lucide-react";
 import { dharamveerData } from "@/data/portfolio";
 
-interface CanvasStatusBarProps {
-  coords: { x: number; y: number };
-  cursorsEnabled: boolean;
-  allBuilt: boolean;
-}
-
-export function CanvasStatusBar({
-  coords,
-  cursorsEnabled,
-  allBuilt,
-}: CanvasStatusBarProps) {
+export function CanvasStatusBar() {
   return (
-    <footer className="mx-auto mt-10 mb-6 w-full max-w-6xl px-3 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.09] bg-zinc-900/60 px-4 py-2.5 font-mono text-[11px] text-zinc-400 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl">
-        <div className="flex items-center gap-3">
-          <span className="text-zinc-200">
+    <footer className="border-t border-white/[0.08] bg-black/25 backdrop-blur-xl">
+      <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-zinc-400 sm:px-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium text-zinc-200">
             © 2026 {dharamveerData.profile.name}
           </span>
-          <span className="hidden sm:inline text-zinc-700">|</span>
+          <span className="hidden sm:inline text-zinc-600">·</span>
           <span className="hidden sm:inline">
-            KPR Institute of Engineering and Technology · B.E. CSE
+            KPR Institute of Engineering and Technology
           </span>
         </div>
 
-        <div className="flex items-center gap-4">
-          <span className="tabular-nums text-zinc-400">
-            X: {coords.x} &nbsp; Y: {coords.y}
-          </span>
-          <span className="rounded-md border border-red-500/25 bg-red-500/10 px-2 py-0.5 text-red-300">
-            {!cursorsEnabled || allBuilt ? "Ready" : "Building"}
-          </span>
-        </div>
+        <a
+          href="#hero"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-red-500/45 hover:text-white"
+        >
+          <span>Back to top</span>
+          <ArrowUp className="h-3.5 w-3.5 text-red-400" />
+        </a>
       </div>
     </footer>
   );

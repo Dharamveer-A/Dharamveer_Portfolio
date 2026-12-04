@@ -46,7 +46,6 @@ interface SwarmEngineProps {
   onSetSelectionFlash: (flash: boolean) => void;
   onSetPenDrawn: (drawn: boolean) => void;
   onSetLeetcodeCount: (count: number) => void;
-  onPointerCoords: (coords: { x: number; y: number }) => void;
   onSwarmComplete: () => void;
 }
 
@@ -81,7 +80,6 @@ export function SwarmEngine({
   onSetSelectionFlash,
   onSetPenDrawn,
   onSetLeetcodeCount,
-  onPointerCoords,
   onSwarmComplete,
 }: SwarmEngineProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -92,14 +90,6 @@ export function SwarmEngine({
   const posesRef = useRef<Record<string, AgentPose>>({});
   const overlayLayerRef = useRef<HTMLDivElement | null>(null);
   const seqRef = useRef(1);
-
-  useEffect(() => {
-    const handleMove = (e: MouseEvent) => {
-      onPointerCoords({ x: Math.round(e.clientX), y: Math.round(e.clientY) });
-    };
-    window.addEventListener("mousemove", handleMove, { passive: true });
-    return () => window.removeEventListener("mousemove", handleMove);
-  }, [onPointerCoords]);
 
   const setCursorDom = (id: string, patch: Partial<AgentPose>) => {
     const cur = posesRef.current[id] ?? {
@@ -312,7 +302,7 @@ export function SwarmEngine({
           height:4px;
           border:1.5px solid ${color};
           background:rgba(239,68,68,0.06);
-          border-radius:10px;
+          border-radius:22px;
           pointer-events:none;
           backdrop-filter:blur(4px);
           box-shadow:0 0 0 1px ${color}25;
@@ -733,6 +723,28 @@ export function SwarmEngine({
         }),
       ]);
 
+      const targetSolved = dharamveerData.leetcode.totalSolved;
+      const runLeetcodeCounter = async () => {
+        const countMs = 700;
+        let elapsed = 0;
+        let last = performance.now();
+        await new Promise<void>((res) => {
+          const tick = (now: number) => {
+            const dt = Math.min(50, now - last);
+            last = now;
+            elapsed += dt * DEFAULT_SPEED;
+            const p = easeOutCubic(clamp(elapsed / countMs, 0, 1));
+            onSetLeetcodeCount(Math.round(targetSolved * p));
+            if (elapsed < countMs && !cancelled) {
+              trackRaf(tick);
+            } else {
+              res();
+            }
+          };
+          trackRaf(tick);
+        });
+      };
+
       await Promise.all([
         drawRectTask("media", "heroBadge", "#EF4444", { snapGuide: true }),
         drawRectTask("arch", "heroTitle", "#EF4444", {
@@ -740,17 +752,9 @@ export function SwarmEngine({
           afterReveal: async () => {
             await typeTextTask(
               "writer",
-              "hero-college",
-              `${dharamveerData.profile.college} · ${dharamveerData.profile.rollId}`,
-              12,
-              4,
-              "heroTitle"
-            );
-            await typeTextTask(
-              "writer",
               "hero-name",
               dharamveerData.profile.name,
-              38,
+              36,
               1,
               "heroTitle"
             );
@@ -760,57 +764,40 @@ export function SwarmEngine({
         drawRectTask("media", "heroPhoto", "#F87171", {
           sweepImage: true,
           snapGuide: true,
+          afterReveal: () => runLeetcodeCounter(),
         }),
       ]);
 
-      await Promise.all([
-        drawRectTask("subwriter", "heroSummary", "#A1A1AA", {
-          afterReveal: async () => {
-            await typeTextTask(
-              "subwriter",
-              "hero-role",
-              "Aspiring AI/ML Engineer · Computer Vision, NLP & Systems Builder",
-              12,
-              3,
-              "heroSummary"
-            );
-            onSetSelectionFlash(true);
-            await sleepScaled(220);
-            onSetSelectionFlash(false);
-            await typeTextTask(
-              "subwriter",
-              "hero-bio",
-              dharamveerData.profile.summary,
-              9,
-              6,
-              "heroSummary"
-            );
-          },
-        }),
-        drawRectTask("arch", "heroSpec", "#EF4444", { snapGuide: true }),
-      ]);
-
-      await drawRectTask("vector", "heroCta", "#F87171");
-      await drawRectTask("cloner", "heroNote1", "#DC2626", {
-        afterReveal: () =>
-          duplicateCardTask("cloner", "heroNote1", "heroNote2", "#A1A1AA"),
+      await drawRectTask("subwriter", "heroSummary", "#A1A1AA", {
+        afterReveal: async () => {
+          await typeTextTask(
+            "subwriter",
+            "hero-role",
+            "Aspiring AI/ML Engineer · Computer Vision, NLP & Systems Builder",
+            12,
+            3,
+            "heroSummary"
+          );
+          onSetSelectionFlash(true);
+          await sleepScaled(200);
+          onSetSelectionFlash(false);
+          await typeTextTask(
+            "subwriter",
+            "hero-bio",
+            dharamveerData.profile.summary,
+            9,
+            6,
+            "heroSummary"
+          );
+        },
       });
 
+      await drawRectTask("vector", "heroCta", "#F87171");
       if (cancelled) return;
       onRevealFrame("hero");
 
       // WAVE 2: EXPERIENCE
-      await drawRectTask("subwriter", "expHeader", "#A1A1AA", {
-        afterReveal: () =>
-          typeTextTask(
-            "subwriter",
-            "exp-heading",
-            "Industry & Internship Experience",
-            12,
-            3,
-            "expHeader"
-          ),
-      });
+      await drawRectTask("subwriter", "expHeader", "#A1A1AA");
 
       await drawRectTask("arch", "exp0", "#EF4444", {
         snapGuide: true,
@@ -843,17 +830,7 @@ export function SwarmEngine({
       onRevealFrame("experience");
 
       // WAVE 3: PROJECTS
-      await drawRectTask("subwriter", "projHeader", "#A1A1AA", {
-        afterReveal: () =>
-          typeTextTask(
-            "subwriter",
-            "proj-heading",
-            "Featured Engineering Projects",
-            12,
-            3,
-            "projHeader"
-          ),
-      });
+      await drawRectTask("subwriter", "projHeader", "#A1A1AA");
 
       await drawRectTask("arch", "proj0", "#EF4444", {
         snapGuide: true,
@@ -910,80 +887,50 @@ export function SwarmEngine({
       if (cancelled) return;
       onRevealFrame("projects");
 
-      // WAVE 4: DSA & STACK
+      // WAVE 4: SKILLS, DSA & EDUCATION
+      await drawRectTask("subwriter", "skillHeader", "#A1A1AA");
+
       await Promise.all([
         drawRectTask("arch", "skillLc", "#EF4444", {
           snapGuide: true,
-          afterReveal: async () => {
-            const target = dharamveerData.leetcode.totalSolved;
-            const countTick = async () => {
-              const countMs = 760;
-              let elapsed = 0;
-              let last = performance.now();
-              await new Promise<void>((res) => {
-                const tick = (now: number) => {
-                  const dt = Math.min(50, now - last);
-                  last = now;
-                  elapsed += dt * DEFAULT_SPEED;
-                  const p = easeOutCubic(clamp(elapsed / countMs, 0, 1));
-                  onSetLeetcodeCount(Math.round(target * p));
-                  if (elapsed < countMs && !cancelled) {
-                    trackRaf(tick);
-                  } else {
-                    res();
-                  }
-                };
-                trackRaf(tick);
-              });
-            };
-            await Promise.all([
-              typeTextTask(
-                "writer",
-                "skill-lc-title",
-                "LeetCode DSA Progress",
-                12,
-                3,
-                "skillLc"
-              ),
-              countTick(),
-            ]);
-          },
+          afterReveal: () =>
+            typeTextTask(
+              "writer",
+              "skill-lc-title",
+              "LeetCode DSA Progress",
+              12,
+              3,
+              "skillLc"
+            ),
         }),
-        (async () => {
-          await drawRectTask("cloner", "skillStack0", "#DC2626", {
-            snapGuide: true,
-          });
-          await duplicateCardTask(
-            "cloner",
-            "skillStack0",
-            "skillStack1",
-            "#A1A1AA"
-          );
-          await duplicateCardTask(
-            "media",
-            "skillStack1",
-            "skillStack2",
-            "#F87171"
-          );
-        })(),
+        drawRectTask("subwriter", "skillEdu", "#A1A1AA", {
+          snapGuide: true,
+          afterReveal: () =>
+            typeTextTask(
+              "subwriter",
+              "skill-edu-degree",
+              dharamveerData.profile.degree,
+              12,
+              3,
+              "skillEdu"
+            ),
+        }),
       ]);
 
-      await drawRectTask("subwriter", "skillEdu", "#A1A1AA", {
-        afterReveal: () =>
-          typeTextTask(
-            "subwriter",
-            "skill-edu-degree",
-            dharamveerData.profile.degree,
-            12,
-            3,
-            "skillEdu"
-          ),
+      await drawRectTask("cloner", "skillStack0", "#DC2626", {
+        snapGuide: true,
       });
+      await Promise.all([
+        duplicateCardTask("cloner", "skillStack0", "skillStack1", "#A1A1AA"),
+        duplicateCardTask("media", "skillStack0", "skillStack2", "#F87171"),
+      ]);
 
       if (cancelled) return;
       onRevealFrame("skills");
 
       // WAVE 5: CONTACT
+      await drawRectTask("subwriter", "contactHeader", "#A1A1AA");
+
       await Promise.all([
         drawRectTask("subwriter", "contactInfo", "#EF4444", {
           snapGuide: true,

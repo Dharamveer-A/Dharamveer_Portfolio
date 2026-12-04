@@ -29,12 +29,9 @@ export function PortfolioShell() {
   const [heroSelectionFlash, setHeroSelectionFlash] = useState(false);
   const [heroPenDrawn, setHeroPenDrawn] = useState(false);
   const [leetcodeSolvedDisplay, setLeetcodeSolvedDisplay] = useState(0);
-  const [swarmCompleted, setSwarmCompleted] = useState(false);
-  const [coords, setCoords] = useState({ x: 0, y: 0 });
 
   const handleGoLive = useCallback(() => {
     setInstantMode(true);
-    setSwarmCompleted(true);
     setNavbarChromeVisible(true);
     setRevealedFrames(ALL_FRAMES_REVEALED);
     setHeroPenDrawn(true);
@@ -42,7 +39,6 @@ export function PortfolioShell() {
     setLeetcodeSolvedDisplay(dharamveerData.leetcode.totalSolved);
   }, []);
 
-  // Allow Esc key silently during build to reveal page immediately without UI buttons
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -78,8 +74,6 @@ export function PortfolioShell() {
     setActiveCarets({});
   }, []);
 
-  const allBuilt = swarmCompleted && Object.values(revealedFrames).every(Boolean);
-
   return (
     <SwarmProvider
       value={{
@@ -100,26 +94,10 @@ export function PortfolioShell() {
         data-swarm-active={!instantMode ? "true" : "false"}
         className="relative flex min-h-screen flex-col overflow-x-clip"
       >
-        {/* Top & Left Graphite Glass Studio Rulers */}
+        {/* Subtle atmospheric grid surface behind frosted glass */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none hidden lg:flex fixed top-0 left-5 right-0 z-30 h-5 items-center justify-between border-b border-white/[0.07] bg-zinc-950/80 px-8 font-mono text-[10px] text-zinc-500 backdrop-blur-md transition-opacity duration-500 ${
-            navbarChromeVisible ? "opacity-100" : "opacity-0"
-          }`}
-        >
-          <span>0</span>
-          <span>240</span>
-          <span>480</span>
-          <span>720</span>
-          <span>960</span>
-          <span>1200</span>
-          <span>1440</span>
-        </div>
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none hidden lg:block fixed top-0 left-0 bottom-0 z-30 w-5 border-r border-white/[0.07] bg-zinc-950/80 backdrop-blur-md transition-opacity duration-500 ${
-            navbarChromeVisible ? "opacity-100" : "opacity-0"
-          }`}
+          className="glass-backdrop-mesh pointer-events-none fixed inset-0 z-0 opacity-60"
         />
 
         <SwarmEngine
@@ -134,16 +112,12 @@ export function PortfolioShell() {
           onSetSelectionFlash={setHeroSelectionFlash}
           onSetPenDrawn={setHeroPenDrawn}
           onSetLeetcodeCount={setLeetcodeSolvedDisplay}
-          onPointerCoords={setCoords}
           onSwarmComplete={handleGoLive}
         />
 
-        <div className="pt-3 lg:pt-7">
-          <div />
-        </div>
         <CanvasToolbar chromeVisible={navbarChromeVisible} />
 
-        <main className="mx-auto mt-5 sm:mt-8 flex w-full max-w-6xl flex-1 flex-col gap-8 sm:gap-12 px-3 sm:px-6 lg:pl-10 pb-6">
+        <main className="relative z-10 flex-1">
           <HeroSection />
           <ExperienceSection />
           <ProjectsSection />
@@ -152,17 +126,13 @@ export function PortfolioShell() {
         </main>
 
         <div
-          className={`lg:pl-5 transition-opacity duration-500 ${
+          className={`relative z-10 transition-opacity duration-500 ${
             navbarChromeVisible
               ? "opacity-100"
               : "opacity-0 pointer-events-none"
           }`}
         >
-          <CanvasStatusBar
-            coords={coords}
-            cursorsEnabled={!instantMode}
-            allBuilt={allBuilt}
-          />
+          <CanvasStatusBar />
         </div>
       </div>
     </SwarmProvider>
