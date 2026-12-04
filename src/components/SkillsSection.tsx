@@ -27,18 +27,18 @@ export function SkillsSection() {
       dimensions="455 LeetCode · B.E. CSE"
     >
       <div className="space-y-6 p-4 sm:space-y-8 sm:p-8 lg:p-10">
-        {/* Top Row: LeetCode + 3 Separate Self-Building Skill Boxes */}
+        {/* Top Row: LeetCode Progress + Education & Languages */}
         <div className="grid gap-6 lg:grid-cols-12">
-          <div data-drag-slot="skillLc" className="min-w-0 lg:col-span-5">
+          <div data-drag-slot="skillLc" className="min-w-0 lg:col-span-7">
             <div
               data-drag-el="skillLc"
               data-built="false"
-              className="flex h-full flex-col justify-between rounded-xl border border-white/[0.08] bg-[#131822] p-4 sm:p-5"
+              className="flex h-full flex-col justify-between rounded-xl border border-white/[0.09] bg-zinc-900/65 p-4 sm:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl"
             >
               <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
                   <div className="flex items-center gap-2">
-                    <Code2 className="h-4 w-4 text-amber-400" />
+                    <Code2 className="h-4 w-4 text-red-400" />
                     <h2 className="min-h-[1.3em] text-base font-semibold text-white">
                       <TypedText
                         id="skill-lc-title"
@@ -46,7 +46,7 @@ export function SkillsSection() {
                       />
                     </h2>
                   </div>
-                  <span className="font-mono text-xs text-slate-400">
+                  <span className="font-mono text-xs text-zinc-400">
                     @{leetcode.username}
                   </span>
                 </div>
@@ -56,11 +56,11 @@ export function SkillsSection() {
                     <span className="tabular-nums text-3xl font-bold tracking-tight text-white">
                       {displayedSolved}
                     </span>
-                    <span className="ml-1.5 text-sm text-slate-400">
+                    <span className="ml-1.5 text-sm text-zinc-400">
                       problems solved
                     </span>
                   </div>
-                  <span className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 font-mono text-xs font-medium text-amber-300">
+                  <span className="rounded-md border border-red-500/30 bg-red-500/10 px-2 py-0.5 font-mono text-xs font-medium text-red-300">
                     Rank {leetcode.ranking}
                   </span>
                 </div>
@@ -83,7 +83,7 @@ export function SkillsSection() {
                   {leetcode.breakdown.map((tier) => (
                     <div
                       key={tier.label}
-                      className="rounded-lg border border-white/[0.07] bg-white/[0.03] px-2 py-1.5"
+                      className="rounded-lg border border-white/[0.07] bg-zinc-950/55 px-2 py-1.5"
                     >
                       <div
                         className="font-semibold"
@@ -91,7 +91,7 @@ export function SkillsSection() {
                       >
                         {tier.count}
                       </div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-zinc-400">
                         {tier.label}
                       </div>
                     </div>
@@ -100,15 +100,15 @@ export function SkillsSection() {
 
                 {/* Badges */}
                 <div className="mt-4">
-                  <p className="mb-2 inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-slate-500">
-                    <Flame className="h-3 w-3 text-orange-400" />
+                  <p className="mb-2 inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+                    <Flame className="h-3 w-3 text-red-400" />
                     Verified Badges
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {leetcode.badges.map((badge) => (
                       <span
                         key={badge}
-                        className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-slate-200"
+                        className="rounded-full border border-white/10 bg-zinc-800/65 px-2.5 py-0.5 text-[11px] font-medium text-zinc-200"
                       >
                         {badge}
                       </span>
@@ -117,12 +117,12 @@ export function SkillsSection() {
                 </div>
               </div>
 
-              <div className="mt-5 flex flex-wrap gap-2 border-t border-white/[0.07] pt-3.5">
+              <div className="mt-5 flex flex-wrap gap-2 border-t border-white/[0.08] pt-3.5">
                 <a
                   href={profile.links.leetcode}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-sky-400 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-300"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-[0_0_16px_rgba(220,38,38,0.28)] transition-colors hover:bg-red-500"
                 >
                   <span>LeetCode Profile</span>
                   <ExternalLink className="h-3 w-3" />
@@ -131,7 +131,7 @@ export function SkillsSection() {
                   href={profile.links.leetcodeRepo}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-white/30 hover:text-white"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-zinc-800/65 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-red-500/45 hover:text-white"
                 >
                   <GitHubIcon className="h-3.5 w-3.5" />
                   <span>C++ Solutions</span>
@@ -140,83 +140,92 @@ export function SkillsSection() {
             </div>
           </div>
 
-          <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3 lg:col-span-7">
-            {skillGroups.map((group, idx) => {
-              const dragId = `skillStack${idx}`;
-
-              return (
-                <div key={group.id} data-drag-slot={dragId} className="min-w-0">
-                  <div
-                    data-drag-el={dragId}
-                    data-built="false"
-                    className="h-full rounded-xl border border-white/[0.08] bg-[#131822] p-4"
-                  >
-                    <div className="mb-3 flex items-center justify-between border-b border-white/[0.07] pb-2">
-                      <h3 className="text-sm font-semibold text-white">
-                        {group.title}
-                      </h3>
-                      <span className="font-mono text-[11px] text-slate-500">
-                        --{group.tokenPrefix}
-                      </span>
-                    </div>
-                    <div className="space-y-2">
-                      {group.items.map((item) => (
-                        <div
-                          key={item.name}
-                          className="flex items-center gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/35 hover:bg-white/[0.06]"
-                        >
-                          <span
-                            className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{ backgroundColor: item.color }}
-                          />
-                          <span className="truncate">{item.name}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+          {/* Education & Languages Card */}
+          <div data-drag-slot="skillEdu" className="min-w-0 lg:col-span-5">
+            <div
+              data-drag-el="skillEdu"
+              data-built="false"
+              className="flex h-full flex-col justify-between gap-6 rounded-xl border border-white/[0.09] bg-zinc-900/65 p-4 sm:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 border-b border-white/[0.08] pb-3 text-base font-semibold text-white">
+                  <GraduationCap className="h-4 w-4 text-red-400" />
+                  <span>Education</span>
                 </div>
-              );
-            })}
+                <h3 className="pt-1 min-h-[1.35em] text-base sm:text-lg font-semibold text-zinc-100">
+                  <TypedText id="skill-edu-degree" text={profile.degree} />
+                </h3>
+                <p className="text-sm leading-relaxed text-zinc-400">
+                  {profile.college}
+                </p>
+                <div className="pt-2 flex flex-wrap gap-2 font-mono text-xs text-zinc-300">
+                  <span className="rounded-md border border-white/10 bg-zinc-950/60 px-2.5 py-1">
+                    Roll ID: {profile.rollId}
+                  </span>
+                  <span className="rounded-md border border-red-500/25 bg-red-500/10 px-2.5 py-1 text-red-300">
+                    B.E. Computer Science
+                  </span>
+                </div>
+              </div>
+
+              <div className="border-t border-white/[0.08] pt-4">
+                <div className="mb-2.5 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300">
+                  <Languages className="h-3.5 w-3.5 text-red-400" />
+                  <span>Languages Spoken</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {profile.languages.map((lang) => (
+                    <span
+                      key={lang}
+                      className="rounded-full border border-white/10 bg-zinc-800/70 px-3 py-1 font-mono text-xs text-zinc-200"
+                    >
+                      {lang}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Education & Languages Bar */}
-        <div data-drag-slot="skillEdu">
-          <div
-            data-drag-el="skillEdu"
-            data-built="false"
-            className="flex flex-col justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#131822] p-4 sm:flex-row sm:items-center sm:p-6"
-          >
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                <GraduationCap className="h-4 w-4 text-sky-400" />
-                <span>Education</span>
-              </div>
-              <h3 className="min-h-[1.35em] text-sm sm:text-base font-semibold text-slate-100">
-                <TypedText id="skill-edu-degree" text={profile.degree} />
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-400">
-                {profile.college}
-              </p>
-            </div>
+        {/* Bottom Row: 3 Spacious Skill Group Cards (no truncation) */}
+        <div className="grid gap-5 md:grid-cols-3">
+          {skillGroups.map((group, idx) => {
+            const dragId = `skillStack${idx}`;
 
-            <div className="flex flex-col items-start gap-2 sm:items-end">
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300">
-                <Languages className="h-3.5 w-3.5 text-sky-400" />
-                <span>Languages Spoken</span>
+            return (
+              <div key={group.id} data-drag-slot={dragId} className="min-w-0">
+                <div
+                  data-drag-el={dragId}
+                  data-built="false"
+                  className="h-full rounded-xl border border-white/[0.09] bg-zinc-900/65 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl"
+                >
+                  <div className="mb-3 flex items-center justify-between border-b border-white/[0.08] pb-2.5">
+                    <h3 className="text-sm font-semibold text-white">
+                      {group.title}
+                    </h3>
+                    <span className="font-mono text-[11px] text-zinc-500">
+                      --{group.tokenPrefix}
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {group.items.map((item) => (
+                      <div
+                        key={item.name}
+                        className="flex items-center gap-2.5 rounded-lg border border-white/[0.06] bg-zinc-950/55 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors hover:border-red-500/40 hover:bg-zinc-800/60"
+                      >
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <span>{item.name}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {profile.languages.map((lang) => (
-                  <span
-                    key={lang}
-                    className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 font-mono text-xs text-slate-200"
-                  >
-                    {lang}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
+            );
+          })}
         </div>
       </div>
     </CanvasFrame>

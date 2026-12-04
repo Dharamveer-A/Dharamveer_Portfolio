@@ -55,9 +55,9 @@ export function HeroSection() {
               <div
                 data-drag-el="heroBadge"
                 data-built="false"
-                className="mb-4 sm:mb-5 inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.12)]"
+                className="mb-4 sm:mb-5 inline-flex max-w-full items-center gap-2 rounded-full border border-red-500/35 bg-red-500/10 px-3 py-1 text-xs font-medium text-red-300 shadow-[0_0_20px_rgba(220,38,38,0.12)] backdrop-blur-md"
               >
-                <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-red-500 animate-pulse" />
                 <span className="leading-snug">{profile.availability}</span>
               </div>
             </div>
@@ -65,7 +65,7 @@ export function HeroSection() {
             {/* Typed Headline + Pen Underline */}
             <div data-drag-slot="heroTitle" className="relative">
               <div data-drag-el="heroTitle" data-built="false">
-                <p className="mb-1.5 min-h-[1.3em] font-mono text-[11px] sm:text-xs uppercase tracking-wider text-sky-400">
+                <p className="mb-1.5 min-h-[1.3em] font-mono text-[11px] sm:text-xs uppercase tracking-wider text-red-400">
                   <TypedText
                     id="hero-college"
                     text={`${profile.college} · ${profile.rollId}`}
@@ -85,7 +85,7 @@ export function HeroSection() {
                 >
                   <path
                     d="M2 8.5C58 2 142 2 206 7"
-                    stroke="#38BDF8"
+                    stroke="#EF4444"
                     strokeWidth="2.8"
                     strokeLinecap="round"
                     className="swarm-pen-path"
@@ -100,7 +100,7 @@ export function HeroSection() {
             {/* Typed Role & Typed Summary */}
             <div data-drag-slot="heroSummary">
               <div data-drag-el="heroSummary" data-built="false">
-                <p className="mt-3 min-h-[3.2em] sm:min-h-[2.2em] text-base font-medium text-slate-100 sm:text-lg">
+                <p className="mt-3 min-h-[3.2em] sm:min-h-[2.2em] text-base font-medium text-zinc-100 sm:text-lg">
                   <TypedText
                     id="hero-role"
                     text="Aspiring AI/ML Engineer · Computer Vision, NLP & Systems Builder"
@@ -108,16 +108,16 @@ export function HeroSection() {
                   />
                 </p>
 
-                <p className="mt-2 min-h-[4.5em] max-w-xl text-sm leading-relaxed text-slate-400 sm:text-base">
+                <p className="mt-2 min-h-[4.5em] max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
                   <TypedText id="hero-bio" text={profile.summary} />
                 </p>
 
-                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-xs text-slate-400">
+                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-xs text-zinc-400">
                   <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="h-3.5 w-3.5 text-sky-400" />
+                    <MapPin className="h-3.5 w-3.5 text-red-400" />
                     {profile.location}
                   </span>
-                  <span className="hidden sm:inline text-slate-600">•</span>
+                  <span className="hidden sm:inline text-zinc-600">•</span>
                   <span>{profile.degree}</span>
                 </div>
               </div>
@@ -133,7 +133,7 @@ export function HeroSection() {
             >
               <a
                 href="#projects"
-                className="inline-flex items-center gap-2 rounded-xl bg-sky-400 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-[0_0_24px_rgba(56,189,248,0.3)] transition-all hover:bg-sky-300 hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 rounded-xl border border-red-400/35 bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_0_24px_rgba(220,38,38,0.35)] transition-all hover:bg-red-500 hover:-translate-y-0.5"
               >
                 <span>View Projects</span>
                 <ArrowDownRight className="h-4 w-4" />
@@ -142,16 +142,16 @@ export function HeroSection() {
               <button
                 type="button"
                 onClick={handleCopyEmail}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-200 transition-all hover:border-sky-400/50 hover:bg-white/10 hover:text-white max-w-full"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-zinc-800/65 px-3.5 py-2.5 text-xs sm:text-sm font-medium text-zinc-200 backdrop-blur-md transition-all hover:border-red-500/45 hover:bg-zinc-800/90 hover:text-white max-w-full"
               >
                 {copied ? (
                   <>
-                    <Check className="h-4 w-4 shrink-0 text-emerald-400" />
-                    <span className="text-emerald-300">Copied!</span>
+                    <Check className="h-4 w-4 shrink-0 text-red-400" />
+                    <span className="text-red-300">Copied!</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="h-4 w-4 shrink-0 text-slate-400" />
+                    <Copy className="h-4 w-4 shrink-0 text-zinc-400" />
                     <span className="truncate">{profile.email}</span>
                   </>
                 )}
@@ -164,7 +164,7 @@ export function HeroSection() {
                   rel="noopener noreferrer"
                   aria-label="GitHub profile"
                   title="GitHub (Dharamveer-A)"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-slate-300 transition-all hover:border-white/30 hover:bg-white/10 hover:text-white"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-zinc-800/65 text-zinc-300 backdrop-blur-md transition-all hover:border-red-500/45 hover:bg-zinc-800 hover:text-white"
                 >
                   <GitHubIcon className="h-4 w-4" />
                 </a>
@@ -174,7 +174,7 @@ export function HeroSection() {
                   rel="noopener noreferrer"
                   aria-label="LinkedIn profile"
                   title="LinkedIn"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-slate-300 transition-all hover:border-sky-400/50 hover:bg-sky-400/10 hover:text-sky-300"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-zinc-800/65 text-zinc-300 backdrop-blur-md transition-all hover:border-red-500/45 hover:bg-red-500/10 hover:text-red-300"
                 >
                   <LinkedInIcon className="h-4 w-4" />
                 </a>
@@ -184,9 +184,9 @@ export function HeroSection() {
                   rel="noopener noreferrer"
                   aria-label="LeetCode profile"
                   title={`LeetCode (${leetcode.totalSolved} solved)`}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 text-xs font-mono font-medium text-amber-300 transition-all hover:border-amber-400/60 hover:bg-amber-400/20"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3 text-xs font-mono font-medium text-red-300 backdrop-blur-md transition-all hover:border-red-500/60 hover:bg-red-500/20"
                 >
-                  <Code2 className="h-3.5 w-3.5 text-amber-400" />
+                  <Code2 className="h-3.5 w-3.5 text-red-400" />
                   <span>{leetcode.totalSolved} LC</span>
                 </a>
               </div>
@@ -200,7 +200,7 @@ export function HeroSection() {
           data-no-ping
           className={`relative flex flex-col justify-between gap-4 rounded-2xl p-3 sm:p-5 min-w-0 lg:col-span-5 transition-all duration-500 ${
             revealedFrames.hero
-              ? "artboard-dark-micro-grid border border-dashed border-white/10 bg-[#0A0D13]/80"
+              ? "artboard-dark-micro-grid border border-dashed border-white/[0.1] bg-zinc-950/55 backdrop-blur-xl"
               : "border border-transparent bg-transparent"
           }`}
         >
@@ -209,15 +209,15 @@ export function HeroSection() {
             <div
               data-drag-el="heroPhoto"
               data-built="false"
-              className="group/card relative overflow-hidden rounded-xl border border-white/10 bg-[#131822] p-2.5 shadow-xl hover:border-sky-400/50"
+              className="group/card relative overflow-hidden rounded-xl border border-white/[0.09] bg-zinc-900/70 p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_16px_36px_rgba(0,0,0,0.55)] backdrop-blur-xl hover:border-red-500/50"
             >
-              <CornerHandles color="#F472B6" />
-              <div className="mb-2 flex items-center justify-between px-1 font-mono text-[11px] text-slate-400">
+              <CornerHandles color="#EF4444" />
+              <div className="mb-2 flex items-center justify-between px-1 font-mono text-[11px] text-zinc-400">
                 <span>Dharamveer.jpg</span>
-                <span className="text-sky-400">KPRIET · CSE</span>
+                <span className="text-red-400">KPRIET · CSE</span>
               </div>
-              <div className="relative flex items-center gap-3 sm:gap-4 rounded-lg border border-white/[0.06] bg-[#0B0F17] p-2.5 sm:p-3">
-                <div className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#0F141D] shadow-md ring-1 ring-white/10">
+              <div className="relative flex items-center gap-3 sm:gap-4 rounded-lg border border-white/[0.07] bg-zinc-950/75 p-2.5 sm:p-3">
+                <div className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-zinc-900 shadow-md ring-1 ring-white/10">
                   <Image
                     src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/dharamveer.jpg`}
                     alt="Dharamveer A portrait"
@@ -236,14 +236,14 @@ export function HeroSection() {
                   <p className="text-sm font-semibold text-white truncate">
                     {profile.name}
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-400">
+                  <p className="mt-0.5 text-xs text-zinc-400">
                     Third-Year B.E. CSE
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    <span className="rounded-md border border-sky-400/25 bg-sky-400/10 px-2 py-0.5 font-mono text-[10px] text-sky-300">
+                    <span className="rounded-md border border-red-500/30 bg-red-500/10 px-2 py-0.5 font-mono text-[10px] text-red-300">
                       AI / ML
                     </span>
-                    <span className="rounded-md border border-amber-400/25 bg-amber-400/10 px-2 py-0.5 font-mono text-[10px] text-amber-300">
+                    <span className="rounded-md border border-zinc-600/50 bg-zinc-800/70 px-2 py-0.5 font-mono text-[10px] text-zinc-200">
                       455 LeetCode
                     </span>
                   </div>
@@ -261,27 +261,27 @@ export function HeroSection() {
               whileDrag={{ scale: 1.02, zIndex: 30 }}
               data-drag-el="heroSpec"
               data-built="false"
-              className={`group/card relative rounded-xl border border-white/10 bg-[#131822] p-3.5 shadow-xl hover:border-sky-400/50 ${
+              className={`group/card relative rounded-xl border border-white/[0.09] bg-zinc-900/70 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_16px_36px_rgba(0,0,0,0.55)] backdrop-blur-xl hover:border-red-500/50 ${
                 canDragCards ? "cursor-grab active:cursor-grabbing" : ""
               }`}
             >
-              <CornerHandles color="#FBBF24" />
-              <div className="mb-2 flex items-center justify-between border-b border-white/[0.07] pb-1.5">
+              <CornerHandles color="#A1A1AA" />
+              <div className="mb-2 flex items-center justify-between border-b border-white/[0.08] pb-1.5">
                 <div className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-rose-400/90" />
-                  <span className="h-2 w-2 rounded-full bg-amber-400/90" />
-                  <span className="h-2 w-2 rounded-full bg-emerald-400/90" />
-                  <span className="ml-1 font-mono text-[11px] text-slate-400">
+                  <span className="h-2 w-2 rounded-full bg-red-500" />
+                  <span className="h-2 w-2 rounded-full bg-zinc-500" />
+                  <span className="h-2 w-2 rounded-full bg-zinc-700" />
+                  <span className="ml-1 font-mono text-[11px] text-zinc-400">
                     dharamveer.json
                   </span>
                 </div>
                 {canDragCards && (
-                  <span className="font-mono text-[10px] text-slate-500">
+                  <span className="font-mono text-[10px] text-zinc-500">
                     drag me
                   </span>
                 )}
               </div>
-              <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-slate-300">
+              <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-zinc-300">
                 <code>
                   {`{\n  "college": "KPRIET · B.E. CSE",\n  "internships": ["Otibro", "Infosys"],\n  "languages": ["English", "Hindi", "Tamil"]\n}`}
                 </code>
@@ -308,12 +308,12 @@ export function HeroSection() {
                       backgroundColor: note.bg,
                       borderColor: note.border,
                     }}
-                    className={`rounded-xl border p-3 text-xs text-slate-100 shadow-lg backdrop-blur-sm ${
+                    className={`rounded-xl border p-3 text-xs text-zinc-100 shadow-lg backdrop-blur-md ${
                       canDragCards ? "cursor-grab active:cursor-grabbing" : ""
                     }`}
                   >
                     <p className="font-medium leading-snug">{note.text}</p>
-                    <p className="mt-1.5 font-mono text-[10px] text-slate-400">
+                    <p className="mt-1.5 font-mono text-[10px] text-zinc-400">
                       — {note.author}
                     </p>
                   </motion.div>

@@ -58,7 +58,7 @@ export function ContactSection() {
             className="flex h-full flex-col justify-between"
           >
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-400/10 px-3 py-1 font-mono text-xs font-medium text-sky-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1 font-mono text-xs font-medium text-red-300 backdrop-blur-md">
                 <Mail className="h-3.5 w-3.5" />
                 Get in touch
               </span>
@@ -68,17 +68,17 @@ export function ContactSection() {
                   text="Open to AI/ML, Backend & SWE Internships."
                 />
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-400">
+              <p className="mt-3 text-sm leading-relaxed text-zinc-400">
                 Reach out for internships, research collaborations, or technical
                 projects. Always happy to connect and build something impactful.
               </p>
 
-              <div className="mt-4 flex flex-wrap items-center gap-3 font-mono text-xs text-slate-300">
+              <div className="mt-4 flex flex-wrap items-center gap-3 font-mono text-xs text-zinc-300">
                 <span className="inline-flex items-center gap-1.5">
-                  <Phone className="h-3.5 w-3.5 text-sky-400" />
+                  <Phone className="h-3.5 w-3.5 text-red-400" />
                   {profile.phone}
                 </span>
-                <span className="text-slate-600">·</span>
+                <span className="text-zinc-600">·</span>
                 <span>{profile.email}</span>
               </div>
             </div>
@@ -87,11 +87,11 @@ export function ContactSection() {
               <button
                 type="button"
                 onClick={handleCopy}
-                className="inline-flex items-center gap-2 rounded-xl bg-sky-400 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-[0_0_20px_rgba(56,189,248,0.25)] transition-colors hover:bg-sky-300"
+                className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_0_20px_rgba(220,38,38,0.28)] transition-colors hover:bg-red-500"
               >
                 {copied ? (
                   <>
-                    <Check className="h-4 w-4 text-slate-950" />
+                    <Check className="h-4 w-4 text-white" />
                     <span>Copied Email!</span>
                   </>
                 ) : (
@@ -106,7 +106,7 @@ export function ContactSection() {
                 href={profile.links.github}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2.5 text-xs font-medium text-slate-200 hover:border-white/30 hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-zinc-800/65 px-3 py-2.5 text-xs font-medium text-zinc-200 backdrop-blur-md transition-colors hover:border-red-500/45 hover:text-white"
               >
                 <GitHubIcon className="h-3.5 w-3.5" />
                 GitHub
@@ -115,7 +115,7 @@ export function ContactSection() {
                 href={profile.links.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2.5 text-xs font-medium text-slate-200 hover:border-sky-400/50 hover:text-sky-300"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-zinc-800/65 px-3 py-2.5 text-xs font-medium text-zinc-200 backdrop-blur-md transition-colors hover:border-red-500/45 hover:text-red-300"
               >
                 <LinkedInIcon className="h-3.5 w-3.5" />
                 LinkedIn
@@ -124,16 +124,16 @@ export function ContactSection() {
                 href={profile.links.leetcode}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2.5 text-xs font-medium text-slate-200 hover:border-amber-400/50 hover:text-amber-300"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-zinc-800/65 px-3 py-2.5 text-xs font-medium text-zinc-200 backdrop-blur-md transition-colors hover:border-red-500/45 hover:text-red-300"
               >
-                <Code2 className="h-3.5 w-3.5 text-amber-400" />
+                <Code2 className="h-3.5 w-3.5 text-red-400" />
                 LeetCode
               </a>
               <a
                 href={profile.links.devfolio}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2.5 text-xs font-medium text-slate-200 hover:border-sky-400/50 hover:text-sky-300"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-zinc-800/65 px-3 py-2.5 text-xs font-medium text-zinc-200 backdrop-blur-md transition-colors hover:border-red-500/45 hover:text-red-300"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 Devfolio
@@ -148,11 +148,11 @@ export function ContactSection() {
             data-drag-el="contactForm"
             data-built="false"
             data-no-ping
-            className="rounded-2xl border border-white/[0.08] bg-[#131822] p-5"
+            className="rounded-2xl border border-white/[0.09] bg-zinc-900/65 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl"
           >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-slate-400">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-zinc-400">
               <span className="whitespace-nowrap">Quick Note</span>
-              <span className="truncate text-slate-500">
+              <span className="truncate text-zinc-500">
                 mailto: {profile.email}
               </span>
             </div>
@@ -163,7 +163,7 @@ export function ContactSection() {
                 value={senderName}
                 onChange={(e) => setSenderName(e.target.value)}
                 placeholder="Your name or company"
-                className="w-full rounded-xl border border-white/10 bg-[#0A0E16] px-3.5 py-2.5 text-base sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+                className="w-full rounded-xl border border-white/10 bg-zinc-950/75 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder:text-zinc-500 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500/40"
               />
               <textarea
                 rows={3}
@@ -171,17 +171,17 @@ export function ContactSection() {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Write a message about an internship, hackathon, or collaboration..."
-                className="w-full resize-none rounded-xl border border-white/10 bg-[#0A0E16] px-3.5 py-2.5 text-base sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+                className="w-full resize-none rounded-xl border border-white/10 bg-zinc-950/75 px-3.5 py-2.5 text-base sm:text-sm text-white placeholder:text-zinc-500 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500/40"
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-zinc-400">
                   {sentNotice
                     ? "Opening your email client..."
                     : "Opens your default email client"}
                 </span>
                 <button
                   type="submit"
-                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 shadow-[0_0_16px_rgba(56,189,248,0.25)] transition-colors hover:bg-sky-300"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white shadow-[0_0_16px_rgba(220,38,38,0.28)] transition-colors hover:bg-red-500"
                 >
                   <Send className="h-3.5 w-3.5 shrink-0" />
                   <span>Send Email</span>

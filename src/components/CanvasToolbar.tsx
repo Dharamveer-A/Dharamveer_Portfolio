@@ -1,21 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  Menu,
-  MousePointer2,
-  Pause,
-  Play,
-  RotateCcw,
-  X,
-} from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { dharamveerData } from "@/data/portfolio";
 
 interface CanvasToolbarProps {
   chromeVisible: boolean;
-  cursorsEnabled: boolean;
-  onToggleCursors: () => void;
-  onReplayBuild: () => void;
 }
 
 const NAV_LINKS = [
@@ -26,58 +16,54 @@ const NAV_LINKS = [
   { href: "#contact", label: "Contact" },
 ];
 
-export function CanvasToolbar({
-  chromeVisible,
-  cursorsEnabled,
-  onToggleCursors,
-  onReplayBuild,
-}: CanvasToolbarProps) {
+export function CanvasToolbar({ chromeVisible }: CanvasToolbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <header className="sticky top-3 lg:top-7 z-50 mx-auto w-full max-w-6xl px-3 sm:px-6 lg:pl-10">
       <div
-        className={`relative rounded-2xl border px-3 py-2 transition-all duration-500 ${
+        className={`relative rounded-2xl border px-3 sm:px-4 py-2 transition-all duration-500 ${
           chromeVisible
-            ? "border-white/[0.1] bg-[#0F141D]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_36px_rgba(0,0,0,0.55)] backdrop-blur-xl"
+            ? "border-white/[0.1] bg-zinc-950/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_14px_40px_rgba(0,0,0,0.65)] backdrop-blur-2xl"
             : "border-transparent bg-transparent shadow-none"
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          {/* Brand Block (dragged in by cursor) */}
+          {/* Brand Block */}
           <div data-drag-slot="navBrand" className="min-w-0">
-            <div
+            <a
+              href="#hero"
               data-drag-el="navBrand"
               data-built="false"
               className="flex items-center gap-2.5 min-w-0"
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-slate-950 shadow-[0_0_16px_rgba(56,189,248,0.35)]">
-                <MousePointer2 className="h-4 w-4 -rotate-12" />
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-red-400/35 bg-gradient-to-br from-red-500 to-rose-700 font-mono text-xs font-bold text-white shadow-[0_0_18px_rgba(220,38,38,0.4)]">
+                DA
               </div>
               <div className="flex flex-col leading-tight min-w-0">
-                <span className="text-xs font-semibold text-slate-100 truncate">
+                <span className="text-xs font-semibold text-zinc-100 truncate">
                   {dharamveerData.profile.name}
                 </span>
-                <span className="text-[11px] text-slate-400 truncate">
-                  Third-Year B.E. CSE · KPRIET
+                <span className="text-[11px] text-zinc-400 truncate">
+                  B.E. CSE · AI/ML & Backend
                 </span>
               </div>
-            </div>
+            </a>
           </div>
 
-          {/* Center Nav Links (dragged in by cursor on lg+) */}
+          {/* Center Nav Links */}
           <div data-drag-slot="navLinks" className="hidden lg:block">
             <nav
               data-drag-el="navLinks"
               data-built="false"
               aria-label="Portfolio sections"
-              className="flex items-center gap-1 rounded-xl border border-white/[0.06] bg-white/[0.04] p-1"
+              className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-zinc-900/65 p-1 backdrop-blur-md"
             >
               {NAV_LINKS.map((item) => (
                 <a
                   key={item.href}
                   href={item.href}
-                  className="whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium text-slate-300 transition-all hover:bg-white/10 hover:text-white"
+                  className="whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-300 transition-colors hover:bg-red-500/15 hover:text-white"
                 >
                   {item.label}
                 </a>
@@ -85,55 +71,26 @@ export function CanvasToolbar({
             </nav>
           </div>
 
-          {/* Right Toolbar Actions (dragged in by cursor) */}
+          {/* Right Primary CTA + Mobile Toggle */}
           <div data-drag-slot="navActions" className="shrink-0">
             <div
               data-drag-el="navActions"
               data-built="false"
-              className="flex items-center gap-1.5 sm:gap-2 shrink-0"
+              className="flex items-center gap-2 shrink-0"
             >
-              <button
-                type="button"
-                onClick={onReplayBuild}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/50 hover:bg-white/10 hover:text-white"
-                title="Replay Swarm Rebuild (R)"
+              <a
+                href="#contact"
+                className="inline-flex items-center whitespace-nowrap rounded-xl border border-red-400/35 bg-red-600/90 px-3 py-1.5 text-xs font-semibold text-white shadow-[0_0_18px_rgba(220,38,38,0.3)] backdrop-blur-md transition-colors hover:bg-red-500"
               >
-                <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                <span className="hidden sm:inline">Replay</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onToggleCursors}
-                aria-pressed={cursorsEnabled}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all ${
-                  cursorsEnabled
-                    ? "bg-white text-slate-950 hover:bg-slate-200"
-                    : "border border-white/10 bg-white/[0.05] text-slate-300 hover:bg-white/10"
-                }`}
-                title={
-                  cursorsEnabled ? "Turn animations off" : "Turn animations on"
-                }
-              >
-                {cursorsEnabled ? (
-                  <>
-                    <Pause className="h-3.5 w-3.5 shrink-0" />
-                    <span className="hidden sm:inline">Animations On</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="h-3.5 w-3.5 shrink-0" />
-                    <span className="hidden sm:inline">Animations Off</span>
-                  </>
-                )}
-              </button>
+                Get in Touch
+              </a>
 
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
                 aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
                 aria-expanded={mobileMenuOpen}
-                className="inline-flex lg:hidden h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-slate-200 hover:bg-white/10"
+                className="inline-flex lg:hidden h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-zinc-900/70 text-zinc-200 hover:border-red-500/40 hover:bg-zinc-800/80"
               >
                 {mobileMenuOpen ? (
                   <X className="h-4 w-4" />
@@ -156,7 +113,7 @@ export function CanvasToolbar({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg border border-white/[0.06] bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-sky-400/50 hover:bg-sky-400/15 hover:text-sky-300 transition-colors"
+                className="rounded-lg border border-white/[0.08] bg-zinc-900/70 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-red-500/45 hover:bg-red-500/15 hover:text-white transition-colors"
               >
                 {item.label}
               </a>

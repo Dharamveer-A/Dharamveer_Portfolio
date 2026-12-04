@@ -21,7 +21,7 @@ export function CanvasFrame({
   const { revealedFrames, activeHighlight } = useSwarm();
   const chromeVisible = revealedFrames[id];
   const isSelected = activeHighlight?.targetId === `${id}-frame`;
-  const accent = activeHighlight?.color ?? "#38BDF8";
+  const accent = activeHighlight?.color ?? "#EF4444";
 
   return (
     <section
@@ -38,7 +38,7 @@ export function CanvasFrame({
       >
         <span
           className="inline-flex items-center gap-1.5 font-medium tracking-wide transition-colors"
-          style={{ color: isSelected ? accent : "#94A3B8" }}
+          style={{ color: isSelected ? accent : "#A1A1AA" }}
         >
           <svg
             className="h-3.5 w-3.5 opacity-80"
@@ -57,20 +57,20 @@ export function CanvasFrame({
         </span>
 
         {dimensions && (
-          <span className="hidden sm:inline text-[11px] text-slate-500 transition-colors group-hover/frame:text-sky-400">
+          <span className="hidden sm:inline text-[11px] text-zinc-500 transition-colors group-hover/frame:text-red-400">
             {dimensions}
           </span>
         )}
       </div>
 
-      {/* Dark Glass Artboard */}
+      {/* Executive Gray & Red Frosted Glass Artboard */}
       <div
         className={`relative rounded-2xl border transition-all duration-500 ${
           !chromeVisible
             ? "border-transparent bg-transparent shadow-none"
             : isSelected
-              ? "bg-[#0E1218]/90 backdrop-blur-md shadow-[0_0_0_2px_rgba(56,189,248,0.28),0_20px_50px_-12px_rgba(0,0,0,0.75)]"
-              : "border-white/[0.08] bg-[#0E1218]/90 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_20px_50px_-15px_rgba(0,0,0,0.65)] group-hover/frame:border-sky-400/45"
+              ? "bg-zinc-900/60 backdrop-blur-2xl shadow-[0_0_0_2px_rgba(239,68,68,0.28),0_20px_55px_-12px_rgba(0,0,0,0.85)]"
+              : "border-white/[0.09] bg-zinc-900/50 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_24px_60px_-15px_rgba(0,0,0,0.75)] group-hover/frame:border-red-500/35"
         }`}
         style={
           chromeVisible && isSelected ? { borderColor: accent } : undefined
@@ -87,7 +87,7 @@ export function CanvasFrame({
 
 export function CornerHandles({
   visible = false,
-  color = "#38BDF8",
+  color = "#EF4444",
 }: {
   visible?: boolean;
   color?: string;
@@ -101,22 +101,22 @@ export function CornerHandles({
       <span
         aria-hidden="true"
         style={{ borderColor: color }}
-        className={`pointer-events-none absolute -top-1 -left-1 z-20 h-2 w-2 rounded-[1px] border-[1.5px] bg-[#07090D] transition-all duration-150 ${cls}`}
+        className={`pointer-events-none absolute -top-1 -left-1 z-20 h-2 w-2 rounded-[1px] border-[1.5px] bg-[#09090B] transition-all duration-150 ${cls}`}
       />
       <span
         aria-hidden="true"
         style={{ borderColor: color }}
-        className={`pointer-events-none absolute -top-1 -right-1 z-20 h-2 w-2 rounded-[1px] border-[1.5px] bg-[#07090D] transition-all duration-150 ${cls}`}
+        className={`pointer-events-none absolute -top-1 -right-1 z-20 h-2 w-2 rounded-[1px] border-[1.5px] bg-[#09090B] transition-all duration-150 ${cls}`}
       />
       <span
         aria-hidden="true"
         style={{ borderColor: color }}
-        className={`pointer-events-none absolute -bottom-1 -left-1 z-20 h-2 w-2 rounded-[1px] border-[1.5px] bg-[#07090D] transition-all duration-150 ${cls}`}
+        className={`pointer-events-none absolute -bottom-1 -left-1 z-20 h-2 w-2 rounded-[1px] border-[1.5px] bg-[#09090B] transition-all duration-150 ${cls}`}
       />
       <span
         aria-hidden="true"
         style={{ borderColor: color }}
-        className={`pointer-events-none absolute -bottom-1 -right-1 z-20 h-2 w-2 rounded-[1px] border-[1.5px] bg-[#07090D] transition-all duration-150 ${cls}`}
+        className={`pointer-events-none absolute -bottom-1 -right-1 z-20 h-2 w-2 rounded-[1px] border-[1.5px] bg-[#09090B] transition-all duration-150 ${cls}`}
       />
     </>
   );

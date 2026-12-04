@@ -3,12 +3,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CanvasToolbar } from "./CanvasToolbar";
 import { SwarmEngine } from "./SwarmEngine";
-import { SwarmHud, type SwarmSpeed } from "./SwarmHud";
 import {
   ALL_FRAMES_REVEALED,
   INITIAL_FRAMES,
   SwarmProvider,
-  type CursorHighlightEvent,
   type SectionId,
 } from "./SwarmContext";
 import { HeroSection } from "./HeroSection";
@@ -18,25 +16,14 @@ import { SkillsSection } from "./SkillsSection";
 import { ContactSection } from "./ContactSection";
 import { CanvasStatusBar } from "./CanvasStatusBar";
 import { dharamveerData } from "@/data/portfolio";
-import { SwarmAudioEngine, type SoundStatus } from "@/lib/swarmAudio";
 
 export function PortfolioShell() {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const [audio] = useState(() => new SwarmAudioEngine());
 
-  const [cursorsEnabled, setCursorsEnabled] = useState(true);
   const [instantMode, setInstantMode] = useState(false);
-  const [buildRunId, setBuildRunId] = useState(1);
-  const [speed, setSpeed] = useState<SwarmSpeed>(1);
-  const [tourEnabled, setTourEnabled] = useState(false);
-  const [hudHidden, setHudHidden] = useState(false);
-  const [soundStatus, setSoundStatus] = useState<SoundStatus>("locked");
-
   const [navbarChromeVisible, setNavbarChromeVisible] = useState(false);
   const [revealedFrames, setRevealedFrames] =
     useState<Record<SectionId, boolean>>(INITIAL_FRAMES);
-  const [activeHighlight, setActiveHighlight] =
-    useState<CursorHighlightEvent | null>(null);
   const [typedValues, setTypedValues] = useState<Record<string, string>>({});
   const [activeCarets, setActiveCarets] = useState<Record<string, boolean>>({});
   const [heroSelectionFlash, setHeroSelectionFlash] = useState(false);
@@ -46,7 +33,6 @@ export function PortfolioShell() {
   const [coords, setCoords] = useState({ x: 0, y: 0 });
 
   const handleGoLive = useCallback(() => {
-    audio.playGoLiveSweep();
     setInstantMode(true);
     setSwarmCompleted(true);
     setNavbarChromeVisible(true);
@@ -54,77 +40,18 @@ export function PortfolioShell() {
     setHeroPenDrawn(true);
     setHeroSelectionFlash(false);
     setLeetcodeSolvedDisplay(dharamveerData.leetcode.totalSolved);
-    setTourEnabled(false);
-  }, [audio]);
+  }, []);
 
-  const handleReplayBuild = useCallback(() => {
-    void audio.unlock().then(setSoundStatus);
-    setActiveHighlight(null);
-    setCursorsEnabled(true);
-    setInstantMode(false);
-    setSwarmCompleted(false);
-    setNavbarChromeVisible(false);
-    setRevealedFrames(INITIAL_FRAMES);
-    setTypedValues({});
-    setActiveCarets({});
-    setHeroSelectionFlash(false);
-    setHeroPenDrawn(false);
-    setLeetcodeSolvedDisplay(0);
-    setHudHidden(false);
-    setBuildRunId((n) => n + 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [audio]);
-
-  const handleToggleSound = useCallback(() => {
-    const cur = audio.getStatus();
-    if (cur === "locked") {
-      void audio.unlock().then(setSoundStatus);
-    } else if (cur === "unmuted") {
-      setSoundStatus(audio.setMuted(true));
-    } else {
-      setSoundStatus(audio.setMuted(false));
-      void audio.unlock().then(setSoundStatus);
-    }
-  }, [audio]);
-
-  // Unlock Web Audio cleanly on the first user click anywhere on page
-  useEffect(() => {
-    const unlockOnce = () => {
-      void audio.unlock().then((st) => setSoundStatus(st));
-    };
-    window.addEventListener("pointerdown", unlockOnce, { passive: true });
-    return () => window.removeEventListener("pointerdown", unlockOnce);
-  }, [audio]);
-
-  // Keyboard shortcuts matching Swarm Rebuild (1/2/3, T, M, R, H, Esc)
+  // Allow Esc key silently during build to reveal page immediately without UI buttons
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-
-      const key = e.key.toLowerCase();
-      if (key === "escape") {
+      if (e.key === "Escape") {
         handleGoLive();
-      } else if (key === "1") {
-        setSpeed(1);
-      } else if (key === "2") {
-        setSpeed(2);
-      } else if (key === "3") {
-        setSpeed(3);
-      } else if (key === "t") {
-        setTourEnabled((prev) => !prev);
-      } else if (key === "m") {
-        handleToggleSound();
-      } else if (key === "r") {
-        handleReplayBuild();
-      } else if (key === "h") {
-        setHudHidden((prev) => !prev);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleGoLive, handleReplayBuild, handleToggleSound]);
+  }, [handleGoLive]);
 
   const handleRevealFrame = useCallback((id: SectionId) => {
     setRevealedFrames((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
@@ -151,36 +78,16 @@ export function PortfolioShell() {
     setActiveCarets({});
   }, []);
 
-  const handleTourAutoPause = useCallback(() => {
-    setTourEnabled(false);
-  }, []);
-
-  const handleSwarmComplete = useCallback(() => {
-    setSwarmCompleted(true);
-  }, []);
-
-  const handleToggleCursors = () => {
-    setCursorsEnabled((prev) => {
-      const next = !prev;
-      if (!next) {
-        handleGoLive();
-      } else {
-        handleReplayBuild();
-      }
-      return next;
-    });
-  };
-
   const allBuilt = swarmCompleted && Object.values(revealedFrames).every(Boolean);
 
   return (
     <SwarmProvider
       value={{
-        cursorsEnabled,
+        cursorsEnabled: !instantMode,
         instantMode,
         toolbarVisible: navbarChromeVisible,
         revealedFrames,
-        activeHighlight: cursorsEnabled ? activeHighlight : null,
+        activeHighlight: null,
         typedValues,
         activeCarets,
         heroSelectionFlash,
@@ -190,13 +97,13 @@ export function PortfolioShell() {
     >
       <div
         ref={rootRef}
-        data-swarm-active={cursorsEnabled && !instantMode ? "true" : "false"}
+        data-swarm-active={!instantMode ? "true" : "false"}
         className="relative flex min-h-screen flex-col overflow-x-clip"
       >
-        {/* Top & Left Dark Studio Rulers */}
+        {/* Top & Left Graphite Glass Studio Rulers */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none hidden lg:flex fixed top-0 left-5 right-0 z-30 h-5 items-center justify-between border-b border-white/[0.06] bg-[#0B0E14]/90 px-8 font-mono text-[10px] text-slate-500 backdrop-blur-xs transition-opacity duration-500 ${
+          className={`pointer-events-none hidden lg:flex fixed top-0 left-5 right-0 z-30 h-5 items-center justify-between border-b border-white/[0.07] bg-zinc-950/80 px-8 font-mono text-[10px] text-zinc-500 backdrop-blur-md transition-opacity duration-500 ${
             navbarChromeVisible ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -210,19 +117,14 @@ export function PortfolioShell() {
         </div>
         <div
           aria-hidden="true"
-          className={`pointer-events-none hidden lg:block fixed top-0 left-0 bottom-0 z-30 w-5 border-r border-white/[0.06] bg-[#0B0E14]/90 transition-opacity duration-500 ${
+          className={`pointer-events-none hidden lg:block fixed top-0 left-0 bottom-0 z-30 w-5 border-r border-white/[0.07] bg-zinc-950/80 backdrop-blur-md transition-opacity duration-500 ${
             navbarChromeVisible ? "opacity-100" : "opacity-0"
           }`}
         />
 
         <SwarmEngine
           rootRef={rootRef}
-          cursorsEnabled={cursorsEnabled}
           instantMode={instantMode}
-          buildRunId={buildRunId}
-          speed={speed}
-          tourEnabled={tourEnabled}
-          audio={audio}
           onRevealFrame={handleRevealFrame}
           onResetFrames={handleResetFrames}
           onRevealAllFrames={handleRevealAllFrames}
@@ -233,36 +135,15 @@ export function PortfolioShell() {
           onSetPenDrawn={setHeroPenDrawn}
           onSetLeetcodeCount={setLeetcodeSolvedDisplay}
           onPointerCoords={setCoords}
-          onTourAutoPause={handleTourAutoPause}
-          onSwarmComplete={handleSwarmComplete}
-        />
-
-        <SwarmHud
-          visible={cursorsEnabled && !instantMode}
-          hiddenByUser={hudHidden}
-          completed={swarmCompleted}
-          speed={speed}
-          tourEnabled={tourEnabled}
-          soundStatus={soundStatus}
-          onChangeSpeed={setSpeed}
-          onToggleTour={() => setTourEnabled((prev) => !prev)}
-          onToggleSound={handleToggleSound}
-          onReplay={handleReplayBuild}
-          onGoLive={handleGoLive}
-          onToggleHide={() => setHudHidden((prev) => !prev)}
+          onSwarmComplete={handleGoLive}
         />
 
         <div className="pt-3 lg:pt-7">
           <div />
         </div>
-        <CanvasToolbar
-          chromeVisible={navbarChromeVisible}
-          cursorsEnabled={cursorsEnabled}
-          onToggleCursors={handleToggleCursors}
-          onReplayBuild={handleReplayBuild}
-        />
+        <CanvasToolbar chromeVisible={navbarChromeVisible} />
 
-        <main className="mx-auto mt-5 sm:mt-8 flex w-full max-w-6xl flex-1 flex-col gap-8 sm:gap-12 px-3 sm:px-6 lg:pl-10 pb-16 sm:pb-20">
+        <main className="mx-auto mt-5 sm:mt-8 flex w-full max-w-6xl flex-1 flex-col gap-8 sm:gap-12 px-3 sm:px-6 lg:pl-10 pb-6">
           <HeroSection />
           <ExperienceSection />
           <ProjectsSection />
@@ -279,7 +160,7 @@ export function PortfolioShell() {
         >
           <CanvasStatusBar
             coords={coords}
-            cursorsEnabled={cursorsEnabled}
+            cursorsEnabled={!instantMode}
             allBuilt={allBuilt}
           />
         </div>

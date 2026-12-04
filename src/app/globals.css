@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --background: #07090d;
-  --foreground: #f8fafc;
-  --surface: #0e1218;
-  --surface-elevated: #131822;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --accent-sky: #38bdf8;
-  --accent-blue: #0d99ff;
+  --background: #09090b;
+  --foreground: #f4f4f5;
+  --surface: rgba(24, 24, 27, 0.65);
+  --surface-elevated: rgba(30, 30, 34, 0.72);
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --accent-red: #ef4444;
+  --accent-crimson: #dc2626;
 }
 
 @theme inline {
@@ -30,12 +30,13 @@ body {
 }
 
 .canvas-dark-grid {
-  background-color: #07090d;
+  background-color: #09090b;
   background-image:
-    radial-gradient(ellipse 75% 45% at 50% -5%, rgba(56, 189, 248, 0.11), transparent 70%),
-    radial-gradient(ellipse 55% 35% at 85% 25%, rgba(167, 139, 250, 0.07), transparent 70%),
-    radial-gradient(circle, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 24px 24px;
+    radial-gradient(ellipse 75% 45% at 50% -5%, rgba(220, 38, 38, 0.14), transparent 68%),
+    radial-gradient(ellipse 55% 40% at 88% 22%, rgba(239, 68, 68, 0.08), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 15% 65%, rgba(161, 161, 170, 0.06), transparent 70%),
+    radial-gradient(circle, rgba(161, 161, 170, 0.14) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
 }
 
 .artboard-dark-micro-grid {
@@ -51,8 +52,8 @@ body {
   height: 0.95em;
   margin-left: 3px;
   vertical-align: -0.1em;
-  background-color: #38bdf8;
-  box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+  background-color: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.75);
   animation: swarm-blink 0.8s steps(1) infinite;
 }
 
@@ -98,8 +99,8 @@ body {
 }
 
 ::selection {
-  background-color: rgba(56, 189, 248, 0.28);
-  color: #e0f2fe;
+  background-color: rgba(239, 68, 68, 0.28);
+  color: #fee2e2;
 }
 
 @media (prefers-reduced-motion: reduce) {

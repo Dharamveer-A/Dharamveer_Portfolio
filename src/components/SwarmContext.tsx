@@ -115,7 +115,7 @@ export function TypedText({
     >
       <span
         className={`rounded px-0.5 transition-colors duration-200 ${
-          highlight ? "bg-sky-400/25" : "bg-transparent"
+          highlight ? "bg-red-500/20" : "bg-transparent"
         }`}
       >
         {current}

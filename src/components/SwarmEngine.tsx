@@ -2,11 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import { MousePointer2 } from "lucide-react";
 import { dharamveerData } from "@/data/portfolio";
-import type { SwarmAudioEngine } from "@/lib/swarmAudio";
 import type { SectionId } from "./SwarmContext";
-import type { SwarmSpeed } from "./SwarmHud";
 
 type ToolMode = "arrow" | "cross" | "ibeam" | "pen";
 
@@ -19,8 +16,6 @@ interface AgentSpec {
 interface AgentPose {
   x: number;
   y: number;
-  vx: number;
-  vy: number;
   visible: boolean;
   scale: number;
   opacity: number;
@@ -41,12 +36,7 @@ interface AlignmentGuide {
 
 interface SwarmEngineProps {
   rootRef: React.RefObject<HTMLDivElement | null>;
-  cursorsEnabled: boolean;
   instantMode: boolean;
-  buildRunId: number;
-  speed: SwarmSpeed;
-  tourEnabled: boolean;
-  audio: SwarmAudioEngine;
   onRevealFrame: (id: SectionId) => void;
   onResetFrames: () => void;
   onRevealAllFrames: () => void;
@@ -57,17 +47,19 @@ interface SwarmEngineProps {
   onSetPenDrawn: (drawn: boolean) => void;
   onSetLeetcodeCount: (count: number) => void;
   onPointerCoords: (coords: { x: number; y: number }) => void;
-  onTourAutoPause: () => void;
   onSwarmComplete: () => void;
 }
 
+/** 3x speed multiplier by default for snappy, distraction-free delivery. */
+const DEFAULT_SPEED = 3;
+
 const SWARM_TEAM: AgentSpec[] = [
-  { id: "arch", color: "#38BDF8", initialTool: "cross" },
-  { id: "media", color: "#F472B6", initialTool: "cross" },
-  { id: "writer", color: "#22D3EE", initialTool: "ibeam" },
-  { id: "subwriter", color: "#A78BFA", initialTool: "ibeam" },
-  { id: "cloner", color: "#FBBF24", initialTool: "arrow" },
-  { id: "vector", color: "#34D399", initialTool: "pen" },
+  { id: "arch", color: "#EF4444", initialTool: "cross" },
+  { id: "media", color: "#F87171", initialTool: "cross" },
+  { id: "writer", color: "#E4E4E7", initialTool: "ibeam" },
+  { id: "subwriter", color: "#A1A1AA", initialTool: "ibeam" },
+  { id: "cloner", color: "#DC2626", initialTool: "arrow" },
+  { id: "vector", color: "#FCA5A5", initialTool: "pen" },
 ];
 
 const clamp = (v: number, min: number, max: number) =>
@@ -79,12 +71,7 @@ const easeInOutCubic = (t: number) =>
 
 export function SwarmEngine({
   rootRef,
-  cursorsEnabled,
   instantMode,
-  buildRunId,
-  speed,
-  tourEnabled,
-  audio,
   onRevealFrame,
   onResetFrames,
   onRevealAllFrames,
@@ -95,7 +82,6 @@ export function SwarmEngine({
   onSetPenDrawn,
   onSetLeetcodeCount,
   onPointerCoords,
-  onTourAutoPause,
   onSwarmComplete,
 }: SwarmEngineProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -105,61 +91,20 @@ export function SwarmEngine({
   const cursorRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const posesRef = useRef<Record<string, AgentPose>>({});
   const overlayLayerRef = useRef<HTMLDivElement | null>(null);
-  const pointerDocRef = useRef<{ x: number; y: number; active: boolean }>({
-    x: 600,
-    y: 360,
-    active: false,
-  });
-
-  const speedRef = useRef<SwarmSpeed>(speed);
-  const tourRef = useRef<boolean>(tourEnabled);
   const seqRef = useRef(1);
 
   useEffect(() => {
-    speedRef.current = speed;
-  }, [speed]);
-
-  useEffect(() => {
-    tourRef.current = tourEnabled;
-  }, [tourEnabled]);
-
-  useEffect(() => {
     const handleMove = (e: MouseEvent) => {
-      const root = rootRef.current;
-      const rr = root?.getBoundingClientRect();
       onPointerCoords({ x: Math.round(e.clientX), y: Math.round(e.clientY) });
-      if (rr) {
-        pointerDocRef.current = {
-          x: e.clientX - rr.left,
-          y: e.clientY - rr.top,
-          active: true,
-        };
-      }
     };
     window.addEventListener("mousemove", handleMove, { passive: true });
     return () => window.removeEventListener("mousemove", handleMove);
-  }, [onPointerCoords, rootRef]);
-
-  useEffect(() => {
-    const cancelManualTour = () => {
-      if (tourRef.current) {
-        onTourAutoPause();
-      }
-    };
-    window.addEventListener("wheel", cancelManualTour, { passive: true });
-    window.addEventListener("touchmove", cancelManualTour, { passive: true });
-    return () => {
-      window.removeEventListener("wheel", cancelManualTour);
-      window.removeEventListener("touchmove", cancelManualTour);
-    };
-  }, [onTourAutoPause]);
+  }, [onPointerCoords]);
 
   const setCursorDom = (id: string, patch: Partial<AgentPose>) => {
     const cur = posesRef.current[id] ?? {
       x: 400,
       y: 300,
-      vx: 0,
-      vy: 0,
       visible: false,
       scale: 1,
       opacity: 0,
@@ -197,7 +142,7 @@ export function SwarmEngine({
   };
 
   useEffect(() => {
-    if (prefersReducedMotion || !cursorsEnabled || instantMode) {
+    if (prefersReducedMotion || instantMode) {
       SWARM_TEAM.forEach((a) =>
         setCursorDom(a.id, { visible: false, opacity: 0 })
       );
@@ -216,10 +161,10 @@ export function SwarmEngine({
       return () => window.clearTimeout(t);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cursorsEnabled, instantMode, prefersReducedMotion]);
+  }, [instantMode, prefersReducedMotion]);
 
   useEffect(() => {
-    if (!cursorsEnabled || instantMode || prefersReducedMotion) return;
+    if (instantMode || prefersReducedMotion) return;
 
     let cancelled = false;
     const activeRafs = new Set<number>();
@@ -234,7 +179,6 @@ export function SwarmEngine({
       return id;
     };
 
-    /** Speed-aware sleep that responds immediately to 1x / 2x / 3x changes. */
     const sleepScaled = (baseMs: number) =>
       new Promise<void>((resolve) => {
         if (cancelled) return resolve();
@@ -243,7 +187,7 @@ export function SwarmEngine({
         const step = (now: number) => {
           const dt = Math.min(60, now - last);
           last = now;
-          remaining -= dt * speedRef.current;
+          remaining -= dt * DEFAULT_SPEED;
           if (remaining <= 0 || cancelled) {
             resolve();
           } else {
@@ -253,12 +197,9 @@ export function SwarmEngine({
         trackRaf(step);
       });
 
-    const addGuide = (guide: Omit<AlignmentGuide, "id">, holdMs = 680) => {
+    const addGuide = (guide: Omit<AlignmentGuide, "id">, holdMs = 450) => {
       const id = seqRef.current++;
       setGuides((prev) => [...prev.slice(-5), { ...guide, id }]);
-      const rootW = rootRef.current?.clientWidth || 1200;
-      const xRef = guide.vertical ?? guide.xStart ?? rootW * 0.5;
-      audio.playGuideSnap(clamp(xRef / rootW, 0, 1));
       const tid = window.setTimeout(() => {
         activeTimers.delete(tid);
         if (!cancelled) {
@@ -273,7 +214,8 @@ export function SwarmEngine({
       if (!root) return null;
       const slot = root.querySelector<HTMLElement>(`[data-drag-slot="${dragId}"]`);
       const target = root.querySelector<HTMLElement>(`[data-drag-el="${dragId}"]`);
-      const measureEl = target && target.getBoundingClientRect().width > 0 ? target : slot;
+      const measureEl =
+        target && target.getBoundingClientRect().width > 0 ? target : slot;
       if (!measureEl) return null;
       const rr = root.getBoundingClientRect();
       const r = measureEl.getBoundingClientRect();
@@ -283,7 +225,6 @@ export function SwarmEngine({
         y: Math.round(r.top - rr.top),
         w: Math.round(r.width),
         h: Math.round(r.height),
-        absTop: r.top,
         el: target,
       };
     };
@@ -306,7 +247,7 @@ export function SwarmEngine({
         const sy = start.y;
         const dx = tx - sx;
         const dy = ty - sy;
-        const bend = Math.max(-70, Math.min(70, (dy * 0.14 - dx * 0.1)));
+        const bend = Math.max(-70, Math.min(70, dy * 0.14 - dx * 0.1));
         const cx = (sx + tx) * 0.5 + (dy >= 0 ? -bend : bend);
         const cy = (sy + ty) * 0.5 - Math.abs(bend) * 0.4;
 
@@ -316,7 +257,7 @@ export function SwarmEngine({
         const tick = (now: number) => {
           const dt = Math.min(50, now - last);
           last = now;
-          elapsed += dt * speedRef.current;
+          elapsed += dt * DEFAULT_SPEED;
           const rawT = clamp(elapsed / Math.max(80, baseMs), 0, 1);
           const t = easeInOutCubic(rawT);
           const u = 1 - t;
@@ -342,29 +283,23 @@ export function SwarmEngine({
         trackRaf(tick);
       });
 
-    /**
-     * Crosshair wireframe draw: drags from top-left -> bottom-right with a live
-     * W x H Figma dimensions pill, then reveals the real DOM component.
-     */
     const drawRectTask = async (
       agentId: string,
       dragId: string,
       color: string,
-      opts?: { sweepImage?: boolean; snapGuide?: boolean; afterReveal?: () => Promise<void> | void }
+      opts?: {
+        sweepImage?: boolean;
+        snapGuide?: boolean;
+        afterReveal?: () => Promise<void> | void;
+      }
     ) => {
       if (cancelled) return;
       const box = measureBox(dragId);
       if (!box) return;
 
-      const rootW = rootRef.current?.clientWidth || 1200;
-      const xRatio = clamp((box.x + box.w * 0.5) / rootW, 0, 1);
-
       await moveCursor(agentId, box.x, box.y, 260, { tool: "cross" });
       if (cancelled) return;
 
-      audio.playMouseClick(xRatio, false);
-
-      // Create temporary Figma wireframe + dimension badge
       const overlay = overlayLayerRef.current;
       const wire = document.createElement("div");
       const badge = document.createElement("span");
@@ -376,12 +311,12 @@ export function SwarmEngine({
           width:4px;
           height:4px;
           border:1.5px solid ${color};
-          background:${color}14;
+          background:rgba(239,68,68,0.06);
           border-radius:10px;
           pointer-events:none;
+          backdrop-filter:blur(4px);
           box-shadow:0 0 0 1px ${color}25;
         `;
-        // Corner handle squares
         [
           "top:-3px;left:-3px;",
           "top:-3px;right:-3px;",
@@ -389,7 +324,7 @@ export function SwarmEngine({
           "bottom:-3px;right:-3px;",
         ].forEach((pos) => {
           const handle = document.createElement("i");
-          handle.style.cssText = `position:absolute;${pos}width:6px;height:6px;background:#07090D;border:1.5px solid ${color};border-radius:1.5px;`;
+          handle.style.cssText = `position:absolute;${pos}width:6px;height:6px;background:#09090B;border:1.5px solid ${color};border-radius:1.5px;`;
           wire.appendChild(handle);
         });
 
@@ -399,8 +334,8 @@ export function SwarmEngine({
           right:0;
           padding:1px 6px;
           border-radius:4px;
-          background:${color};
-          color:#07090D;
+          background:#EF4444;
+          color:#FFFFFF;
           font-family:ui-monospace,monospace;
           font-size:10px;
           font-weight:700;
@@ -411,7 +346,6 @@ export function SwarmEngine({
         overlay.appendChild(wire);
       }
 
-      // Animate diagonal box drag top-left -> bottom-right
       await new Promise<void>((resolve) => {
         const dragMs = clamp(240 + Math.hypot(box.w, box.h) * 0.35, 280, 480);
         let elapsed = 0;
@@ -419,7 +353,7 @@ export function SwarmEngine({
         const step = (now: number) => {
           const dt = Math.min(50, now - last);
           last = now;
-          elapsed += dt * speedRef.current;
+          elapsed += dt * DEFAULT_SPEED;
           const t = easeInOutCubic(clamp(elapsed / dragMs, 0, 1));
           const w = Math.max(8, Math.round(box.w * t));
           const h = Math.max(8, Math.round(box.h * t));
@@ -449,10 +383,6 @@ export function SwarmEngine({
         return;
       }
 
-      audio.playMouseClick(xRatio, true);
-      const areaRatio = (box.w * box.h) / (rootW * 820);
-      audio.playGlassNote(areaRatio, xRatio);
-
       if (opts?.snapGuide) {
         addGuide({
           vertical: box.x,
@@ -461,7 +391,7 @@ export function SwarmEngine({
           horizontal: box.y,
           xStart: Math.max(0, box.x - 24),
           xEnd: box.x + box.w + 24,
-          color: "#FB7185",
+          color: "#EF4444",
         });
       }
 
@@ -474,12 +404,12 @@ export function SwarmEngine({
         box.el.style.opacity = "1";
       }
 
-      wire.style.transition = "opacity 180ms ease";
+      wire.style.transition = "opacity 160ms ease";
       wire.style.opacity = "0";
       const rmTimer = window.setTimeout(() => {
         activeTimers.delete(rmTimer);
         wire.remove();
-      }, 200);
+      }, 170);
       activeTimers.add(rmTimer);
 
       if (opts?.afterReveal) {
@@ -487,10 +417,6 @@ export function SwarmEngine({
       }
     };
 
-    /**
-     * Alt-drag duplicate: selects master sibling card, drags a ghost wireframe copy
-     * with red Figma distance measurements to the target card slot, then reveals.
-     */
     const duplicateCardTask = async (
       agentId: string,
       masterDragId: string,
@@ -511,11 +437,12 @@ export function SwarmEngine({
       const startY = master.y + master.h * 0.25;
       const endX = copy.x + copy.w * 0.45;
       const endY = copy.y + copy.h * 0.25;
-      const rootW = rootRef.current?.clientWidth || 1200;
 
-      await moveCursor(agentId, startX, startY, 240, { tool: "arrow", altCopy: true });
+      await moveCursor(agentId, startX, startY, 240, {
+        tool: "arrow",
+        altCopy: true,
+      });
       if (cancelled) return;
-      audio.playMouseClick(clamp(startX / rootW, 0, 1), false);
 
       const overlay = overlayLayerRef.current;
       const ghost = document.createElement("div");
@@ -528,7 +455,7 @@ export function SwarmEngine({
           width:${master.w}px;
           height:${master.h}px;
           border:1.5px dashed ${color};
-          background:${color}12;
+          background:rgba(220,38,38,0.08);
           border-radius:12px;
           pointer-events:none;
         `;
@@ -548,7 +475,7 @@ export function SwarmEngine({
           top:${Math.round(copy.y - 22)}px;
           padding:1px 6px;
           border-radius:4px;
-          background:#F43F5E;
+          background:#DC2626;
           color:#FFFFFF;
           font-family:ui-monospace,monospace;
           font-size:10px;
@@ -567,12 +494,14 @@ export function SwarmEngine({
         const tick = (now: number) => {
           const dt = Math.min(50, now - last);
           last = now;
-          elapsed += dt * speedRef.current;
+          elapsed += dt * DEFAULT_SPEED;
           const t = easeInOutCubic(clamp(elapsed / ms, 0, 1));
-          const gx = master.x + (copy.x - master.x) * t;
-          const gy = master.y + (copy.y - master.y) * t;
-          ghost.style.left = `${Math.round(gx)}px`;
-          ghost.style.top = `${Math.round(gy)}px`;
+          ghost.style.left = `${Math.round(
+            master.x + (copy.x - master.x) * t
+          )}px`;
+          ghost.style.top = `${Math.round(
+            master.y + (copy.y - master.y) * t
+          )}px`;
 
           setCursorDom(agentId, {
             x: startX + (endX - startX) * t,
@@ -596,14 +525,11 @@ export function SwarmEngine({
       gapBadge.remove();
       if (cancelled) return;
 
-      const xRatio = clamp(endX / rootW, 0, 1);
-      audio.playMouseClick(xRatio, true);
-      audio.playGlassNote((copy.w * copy.h) / (rootW * 820), xRatio);
       addGuide({
         vertical: copy.x,
         yStart: Math.max(0, copy.y - 20),
         yEnd: copy.y + copy.h + 20,
-        color: "#FB7185",
+        color: "#EF4444",
       });
 
       if (copy.el) {
@@ -618,7 +544,6 @@ export function SwarmEngine({
       }
     };
 
-    /** I-Beam live typing inside a slot with tactile key ticks. */
     const typeTextTask = async (
       agentId: string,
       patchKey: string,
@@ -637,13 +562,16 @@ export function SwarmEngine({
       if (cancelled) return;
 
       onTypePatch(patchKey, "", true);
-      for (let i = chunkSize; i <= fullText.length + chunkSize - 1; i += chunkSize) {
+      for (
+        let i = chunkSize;
+        i <= fullText.length + chunkSize - 1;
+        i += chunkSize
+      ) {
         if (cancelled) return;
         const end = Math.min(fullText.length, i);
         const done = end >= fullText.length;
         onTypePatch(patchKey, fullText.slice(0, end), !done);
 
-        const ch = fullText[end - 1] ?? "";
         const spanW = box ? Math.min(box.w - 24, 340) : 240;
         const curX = startX + (spanW * end) / Math.max(1, fullText.length);
         setCursorDom(agentId, {
@@ -653,13 +581,11 @@ export function SwarmEngine({
           visible: true,
           opacity: 1,
         });
-        audio.playTypeTick(clamp(curX / rootW, 0, 1), ch === " ");
         await sleepScaled(charBaseMs);
       }
       onTypePatch(patchKey, fullText, false);
     };
 
-    /** Pen-tool vector rubber-band stroke for hero SVG underline. */
     const drawPenUnderline = async (agentId: string) => {
       const root = rootRef.current;
       if (!root || cancelled) return;
@@ -690,8 +616,8 @@ export function SwarmEngine({
         line.setAttribute("y1", String(y1));
         line.setAttribute("x2", String(x1));
         line.setAttribute("y2", String(y1));
-        line.setAttribute("stroke", "#38BDF8");
-        line.setAttribute("stroke-width", "1.6");
+        line.setAttribute("stroke", "#EF4444");
+        line.setAttribute("stroke-width", "1.8");
         line.setAttribute("stroke-dasharray", "4 4");
         svg.appendChild(line);
         overlay.appendChild(svg);
@@ -704,7 +630,7 @@ export function SwarmEngine({
         const tick = (now: number) => {
           const dt = Math.min(50, now - last);
           last = now;
-          elapsed += dt * speedRef.current;
+          elapsed += dt * DEFAULT_SPEED;
           const t = easeInOutCubic(clamp(elapsed / ms, 0, 1));
           const cx = x1 + (x2 - x1) * t;
           const cy = y1 + (y2 - y1) * t;
@@ -729,23 +655,10 @@ export function SwarmEngine({
       svg.remove();
       if (!cancelled) {
         onSetPenDrawn(true);
-        audio.playGuideSnap(0.3);
       }
     };
 
-    const scrollTourToSection = async (id: SectionId) => {
-      if (!tourRef.current || cancelled) return;
-      const el = document.getElementById(id);
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const targetY = Math.max(0, window.scrollY + rect.top - 96);
-      window.scrollTo({ top: targetY, behavior: "smooth" });
-      await sleepScaled(260);
-    };
-
-    // Main Swarm Rebuild Master Orchestration
     const runSwarmRebuild = async () => {
-      // Allow React mount/layout to stabilize cleanly before measuring
       await sleepScaled(40);
       if (cancelled) return;
 
@@ -767,8 +680,7 @@ export function SwarmEngine({
         typeof window !== "undefined" ? window.innerHeight * 0.42 : 340
       );
 
-      // Phase 0: Cursors orbit center favicon/studio emblem, then fan out
-      audio.playAirSwell();
+      // Phase 0: Cursors orbit center studio emblem, then fan out at 3x speed
       await new Promise<void>((resolve) => {
         const orbitMs = 680;
         let elapsed = 0;
@@ -776,7 +688,7 @@ export function SwarmEngine({
         const tick = (now: number) => {
           const dt = Math.min(50, now - last);
           last = now;
-          elapsed += dt * speedRef.current;
+          elapsed += dt * DEFAULT_SPEED;
           const p = clamp(elapsed / orbitMs, 0, 1);
 
           SWARM_TEAM.forEach((a, idx) => {
@@ -811,20 +723,19 @@ export function SwarmEngine({
 
       if (cancelled) return;
       setShowCenterEmblem(false);
-      audio.playArpeggio();
 
       // WAVE 1: NAVBAR + HERO
       await Promise.all([
-        drawRectTask("arch", "navBrand", "#38BDF8"),
-        drawRectTask("media", "navLinks", "#F472B6"),
-        drawRectTask("vector", "navActions", "#34D399", {
+        drawRectTask("arch", "navBrand", "#EF4444"),
+        drawRectTask("media", "navLinks", "#A1A1AA"),
+        drawRectTask("vector", "navActions", "#F87171", {
           afterReveal: () => onSetToolbarVisible(true),
         }),
       ]);
 
       await Promise.all([
-        drawRectTask("media", "heroBadge", "#F472B6", { snapGuide: true }),
-        drawRectTask("arch", "heroTitle", "#38BDF8", {
+        drawRectTask("media", "heroBadge", "#EF4444", { snapGuide: true }),
+        drawRectTask("arch", "heroTitle", "#EF4444", {
           snapGuide: true,
           afterReveal: async () => {
             await typeTextTask(
@@ -846,14 +757,14 @@ export function SwarmEngine({
             await drawPenUnderline("vector");
           },
         }),
-        drawRectTask("media", "heroPhoto", "#F472B6", {
+        drawRectTask("media", "heroPhoto", "#F87171", {
           sweepImage: true,
           snapGuide: true,
         }),
       ]);
 
       await Promise.all([
-        drawRectTask("subwriter", "heroSummary", "#A78BFA", {
+        drawRectTask("subwriter", "heroSummary", "#A1A1AA", {
           afterReveal: async () => {
             await typeTextTask(
               "subwriter",
@@ -876,22 +787,20 @@ export function SwarmEngine({
             );
           },
         }),
-        drawRectTask("arch", "heroSpec", "#38BDF8", { snapGuide: true }),
+        drawRectTask("arch", "heroSpec", "#EF4444", { snapGuide: true }),
       ]);
 
-      await drawRectTask("vector", "heroCta", "#34D399");
-      await drawRectTask("cloner", "heroNote1", "#FBBF24", {
-        afterReveal: () => duplicateCardTask("cloner", "heroNote1", "heroNote2", "#FBBF24"),
+      await drawRectTask("vector", "heroCta", "#F87171");
+      await drawRectTask("cloner", "heroNote1", "#DC2626", {
+        afterReveal: () =>
+          duplicateCardTask("cloner", "heroNote1", "heroNote2", "#A1A1AA"),
       });
 
       if (cancelled) return;
       onRevealFrame("hero");
 
       // WAVE 2: EXPERIENCE
-      await scrollTourToSection("experience");
-      if (cancelled) return;
-
-      await drawRectTask("subwriter", "expHeader", "#A78BFA", {
+      await drawRectTask("subwriter", "expHeader", "#A1A1AA", {
         afterReveal: () =>
           typeTextTask(
             "subwriter",
@@ -903,14 +812,28 @@ export function SwarmEngine({
           ),
       });
 
-      await drawRectTask("arch", "exp0", "#38BDF8", {
+      await drawRectTask("arch", "exp0", "#EF4444", {
         snapGuide: true,
         afterReveal: async () => {
           await Promise.all([
-            typeTextTask("writer", "exp-role-0", "Odoo Development Intern", 14, 2, "exp0"),
-            duplicateCardTask("cloner", "exp0", "exp1", "#FBBF24", {
+            typeTextTask(
+              "writer",
+              "exp-role-0",
+              "Odoo Development Intern",
+              14,
+              2,
+              "exp0"
+            ),
+            duplicateCardTask("cloner", "exp0", "exp1", "#DC2626", {
               afterReveal: () =>
-                typeTextTask("subwriter", "exp-role-1", "AI / NLP Domain Intern", 14, 2, "exp1"),
+                typeTextTask(
+                  "subwriter",
+                  "exp-role-1",
+                  "AI / NLP Domain Intern",
+                  14,
+                  2,
+                  "exp1"
+                ),
             }),
           ]);
         },
@@ -920,10 +843,7 @@ export function SwarmEngine({
       onRevealFrame("experience");
 
       // WAVE 3: PROJECTS
-      await scrollTourToSection("projects");
-      if (cancelled) return;
-
-      await drawRectTask("subwriter", "projHeader", "#A78BFA", {
+      await drawRectTask("subwriter", "projHeader", "#A1A1AA", {
         afterReveal: () =>
           typeTextTask(
             "subwriter",
@@ -935,27 +855,55 @@ export function SwarmEngine({
           ),
       });
 
-      await drawRectTask("arch", "proj0", "#38BDF8", {
+      await drawRectTask("arch", "proj0", "#EF4444", {
         snapGuide: true,
         afterReveal: async () => {
           await Promise.all([
-            typeTextTask("writer", "proj-title-0", dharamveerData.projects[0].name, 13, 3, "proj0"),
-            duplicateCardTask("cloner", "proj0", "proj1", "#FBBF24", {
+            typeTextTask(
+              "writer",
+              "proj-title-0",
+              dharamveerData.projects[0].name,
+              13,
+              3,
+              "proj0"
+            ),
+            duplicateCardTask("cloner", "proj0", "proj1", "#A1A1AA", {
               afterReveal: () =>
-                typeTextTask("cloner", "proj-title-1", dharamveerData.projects[1].name, 14, 2, "proj1"),
+                typeTextTask(
+                  "cloner",
+                  "proj-title-1",
+                  dharamveerData.projects[1].name,
+                  14,
+                  2,
+                  "proj1"
+                ),
             }),
           ]);
         },
       });
 
       await Promise.all([
-        duplicateCardTask("media", "proj0", "proj2", "#F472B6", {
+        duplicateCardTask("media", "proj0", "proj2", "#F87171", {
           afterReveal: () =>
-            typeTextTask("subwriter", "proj-title-2", dharamveerData.projects[2].name, 14, 2, "proj2"),
+            typeTextTask(
+              "subwriter",
+              "proj-title-2",
+              dharamveerData.projects[2].name,
+              14,
+              2,
+              "proj2"
+            ),
         }),
-        duplicateCardTask("vector", "proj1", "proj3", "#34D399", {
+        duplicateCardTask("vector", "proj1", "proj3", "#DC2626", {
           afterReveal: () =>
-            typeTextTask("vector", "proj-title-3", dharamveerData.projects[3].name, 14, 2, "proj3"),
+            typeTextTask(
+              "vector",
+              "proj-title-3",
+              dharamveerData.projects[3].name,
+              14,
+              2,
+              "proj3"
+            ),
         }),
       ]);
 
@@ -963,11 +911,8 @@ export function SwarmEngine({
       onRevealFrame("projects");
 
       // WAVE 4: DSA & STACK
-      await scrollTourToSection("skills");
-      if (cancelled) return;
-
       await Promise.all([
-        drawRectTask("arch", "skillLc", "#38BDF8", {
+        drawRectTask("arch", "skillLc", "#EF4444", {
           snapGuide: true,
           afterReveal: async () => {
             const target = dharamveerData.leetcode.totalSolved;
@@ -979,7 +924,7 @@ export function SwarmEngine({
                 const tick = (now: number) => {
                   const dt = Math.min(50, now - last);
                   last = now;
-                  elapsed += dt * speedRef.current;
+                  elapsed += dt * DEFAULT_SPEED;
                   const p = easeOutCubic(clamp(elapsed / countMs, 0, 1));
                   onSetLeetcodeCount(Math.round(target * p));
                   if (elapsed < countMs && !cancelled) {
@@ -992,19 +937,38 @@ export function SwarmEngine({
               });
             };
             await Promise.all([
-              typeTextTask("writer", "skill-lc-title", "LeetCode DSA Progress", 12, 3, "skillLc"),
+              typeTextTask(
+                "writer",
+                "skill-lc-title",
+                "LeetCode DSA Progress",
+                12,
+                3,
+                "skillLc"
+              ),
               countTick(),
             ]);
           },
         }),
         (async () => {
-          await drawRectTask("cloner", "skillStack0", "#FBBF24", { snapGuide: true });
-          await duplicateCardTask("cloner", "skillStack0", "skillStack1", "#FBBF24");
-          await duplicateCardTask("media", "skillStack1", "skillStack2", "#F472B6");
+          await drawRectTask("cloner", "skillStack0", "#DC2626", {
+            snapGuide: true,
+          });
+          await duplicateCardTask(
+            "cloner",
+            "skillStack0",
+            "skillStack1",
+            "#A1A1AA"
+          );
+          await duplicateCardTask(
+            "media",
+            "skillStack1",
+            "skillStack2",
+            "#F87171"
+          );
         })(),
       ]);
 
-      await drawRectTask("subwriter", "skillEdu", "#A78BFA", {
+      await drawRectTask("subwriter", "skillEdu", "#A1A1AA", {
         afterReveal: () =>
           typeTextTask(
             "subwriter",
@@ -1020,11 +984,8 @@ export function SwarmEngine({
       onRevealFrame("skills");
 
       // WAVE 5: CONTACT
-      await scrollTourToSection("contact");
-      if (cancelled) return;
-
       await Promise.all([
-        drawRectTask("subwriter", "contactInfo", "#A78BFA", {
+        drawRectTask("subwriter", "contactInfo", "#EF4444", {
           snapGuide: true,
           afterReveal: () =>
             typeTextTask(
@@ -1036,55 +997,20 @@ export function SwarmEngine({
               "contactInfo"
             ),
         }),
-        drawRectTask("arch", "contactForm", "#38BDF8", { snapGuide: true }),
+        drawRectTask("arch", "contactForm", "#A1A1AA", { snapGuide: true }),
       ]);
 
       if (cancelled) return;
       onRevealFrame("contact");
-      audio.playFinishChord();
+
+      // Smooth fade-out and hand off cleanly to the interactive live page
+      await sleepScaled(260);
+      if (cancelled) return;
+
+      SWARM_TEAM.forEach((a) =>
+        setCursorDom(a.id, { visible: false, opacity: 0, scale: 0.7 })
+      );
       onSwarmComplete();
-
-      // Phase Finale: Cursors gently flock around mouse pointer until user clicks Go live
-      const startFlock = performance.now();
-      const flockTick = (now: number) => {
-        if (cancelled) return;
-        const rootNow = rootRef.current;
-        const w = rootNow?.clientWidth || 1200;
-        const vh = typeof window !== "undefined" ? window.innerHeight : 800;
-        const sy = typeof window !== "undefined" ? window.scrollY : 0;
-        const t = (now - startFlock) / 1000;
-
-        const targetAnchorX = pointerDocRef.current.active
-          ? pointerDocRef.current.x
-          : w * 0.5 + Math.cos(t * 0.7) * 140;
-        const targetAnchorY = pointerDocRef.current.active
-          ? pointerDocRef.current.y
-          : sy + vh * 0.5 + Math.sin(t * 1.1) * 70;
-
-        SWARM_TEAM.forEach((a, idx) => {
-          const cur = posesRef.current[a.id];
-          if (!cur) return;
-          const angle = t * (1.2 + idx * 0.14) + (idx / SWARM_TEAM.length) * Math.PI * 2;
-          const orbitR = 46 + (idx % 3) * 20;
-          const destX = clamp(targetAnchorX + Math.cos(angle) * orbitR, 16, w - 32);
-          const destY = Math.max(20, targetAnchorY + Math.sin(angle) * orbitR * 0.72);
-          const nx = cur.x + (destX - cur.x) * 0.085;
-          const ny = cur.y + (destY - cur.y) * 0.085;
-
-          setCursorDom(a.id, {
-            x: nx,
-            y: ny,
-            tool: "arrow",
-            altCopy: false,
-            opacity: 0.78,
-            scale: 0.9,
-            visible: true,
-          });
-        });
-
-        trackRaf(flockTick);
-      };
-      trackRaf(flockTick);
     };
 
     void runSwarmRebuild();
@@ -1098,9 +1024,9 @@ export function SwarmEngine({
       clearOverlayNodes();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [buildRunId, cursorsEnabled, instantMode, prefersReducedMotion]);
+  }, [instantMode, prefersReducedMotion]);
 
-  if (!cursorsEnabled || instantMode || prefersReducedMotion) {
+  if (instantMode || prefersReducedMotion) {
     return null;
   }
 
@@ -1109,20 +1035,20 @@ export function SwarmEngine({
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-40 overflow-hidden"
     >
-      {/* Dynamic Wireframes, Spacing Pill, and Pen Preview Layer */}
+      {/* Dynamic Wireframes, Dimension Badges, and Pen Preview Layer */}
       <div ref={overlayLayerRef} className="absolute inset-0" />
 
-      {/* Center Studio Favicon Orbit Anchor */}
+      {/* Center Studio Monogram Orbit Anchor */}
       {showCenterEmblem && (
         <div
           style={{ top: "42vh", left: "50%" }}
-          className="fixed -translate-x-1/2 -translate-y-1/2 flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-400/40 bg-[#0F1521]/90 text-sky-400 shadow-[0_0_32px_rgba(56,189,248,0.28)] backdrop-blur-md"
+          className="fixed -translate-x-1/2 -translate-y-1/2 flex h-12 w-12 items-center justify-center rounded-2xl border border-red-500/45 bg-zinc-900/90 font-mono text-sm font-bold text-red-400 shadow-[0_0_32px_rgba(220,38,38,0.3)] backdrop-blur-xl"
         >
-          <MousePointer2 className="h-5 w-5 -rotate-12" />
+          DA
         </div>
       )}
 
-      {/* Figma Red Alignment Guides */}
+      {/* Crimson Alignment Guides */}
       <svg className="absolute inset-0 h-full w-full overflow-visible">
         {guides.map((g) => (
           <g key={g.id}>
@@ -1154,7 +1080,7 @@ export function SwarmEngine({
         ))}
       </svg>
 
-      {/* Nameless Figma Multi-Tool Cursors */}
+      {/* Nameless Multi-Tool Cursors */}
       {SWARM_TEAM.map((agent) => (
         <div
           key={agent.id}
@@ -1178,7 +1104,7 @@ export function SwarmEngine({
             <path
               d="M4.6 3.9C4.2 3.1 4.9 2.4 5.7 2.8L20.6 9.4C21.5 9.8 21.4 11.1 20.4 11.3L13.9 12.9C13.4 13 13 13.4 12.9 13.9L11.3 20.4C11.1 21.4 9.8 21.5 9.4 20.6L4.6 3.9Z"
               fill={agent.color}
-              stroke="#07090D"
+              stroke="#09090B"
               strokeWidth="1.5"
               strokeLinejoin="round"
             />
@@ -1199,7 +1125,14 @@ export function SwarmEngine({
               strokeWidth="2.1"
               strokeLinecap="round"
             />
-            <circle cx="12" cy="12" r="2.2" fill="#07090D" stroke={agent.color} strokeWidth="1.5" />
+            <circle
+              cx="12"
+              cy="12"
+              r="2.2"
+              fill="#09090B"
+              stroke={agent.color}
+              strokeWidth="1.5"
+            />
           </svg>
 
           {/* I-Beam Text Tool */}
@@ -1231,17 +1164,17 @@ export function SwarmEngine({
             <path
               d="M12 3L19 13L15 20H9L5 13L12 3Z"
               fill={agent.color}
-              stroke="#07090D"
+              stroke="#09090B"
               strokeWidth="1.5"
               strokeLinejoin="round"
             />
-            <circle cx="12" cy="13" r="1.8" fill="#07090D" />
+            <circle cx="12" cy="13" r="1.8" fill="#09090B" />
           </svg>
 
-          {/* Alt-Duplicate Badge (shown when option-dragging sibling cards) */}
+          {/* Alt-Duplicate Badge */}
           <span
             style={{ backgroundColor: agent.color }}
-            className="hidden group-data-[alt=true]/cur:inline-block ml-4 -mt-1 rounded px-1 py-0.5 font-mono text-[9px] font-bold text-slate-950 shadow-sm"
+            className="hidden group-data-[alt=true]/cur:inline-block ml-4 -mt-1 rounded px-1 py-0.5 font-mono text-[9px] font-bold text-zinc-950 shadow-sm"
           >
             ⌥
           </span>

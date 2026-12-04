@@ -27,11 +27,11 @@ export function ExperienceSection() {
                   text="Industry & Internship Experience"
                 />
               </h2>
-              <p className="mt-1.5 text-sm text-slate-400">
+              <p className="mt-1.5 text-sm text-zinc-400">
                 Hands-on ERP customization and applied AI/NLP engineering.
               </p>
             </div>
-            <span className="font-mono text-xs text-slate-500">
+            <span className="font-mono text-xs text-zinc-500">
               Dec 2025 – Feb 2026
             </span>
           </div>
@@ -46,17 +46,17 @@ export function ExperienceSection() {
                 <article
                   data-drag-el={dragId}
                   data-built="false"
-                  className="group/card relative flex h-full flex-col justify-between rounded-xl border border-white/[0.08] bg-[#131822] p-5 sm:p-6 hover:border-sky-400/50 hover:bg-[#161C28]"
+                  className="group/card relative flex h-full flex-col justify-between rounded-xl border border-white/[0.09] bg-zinc-900/65 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl transition-colors hover:border-red-500/45 hover:bg-zinc-900/85"
                 >
-                  <CornerHandles color="#38BDF8" />
+                  <CornerHandles color="#EF4444" />
 
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-sky-400">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-red-400">
                         <Briefcase className="h-3.5 w-3.5" />
                         {exp.domain}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-slate-400">
+                      <span className="inline-flex items-center gap-1 text-zinc-400">
                         <Calendar className="h-3 w-3" />
                         {exp.duration}
                       </span>
@@ -66,44 +66,44 @@ export function ExperienceSection() {
                       <TypedText id={`exp-role-${idx}`} text={exp.role} />
                     </h3>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                      <span className="font-medium text-slate-200">
+                      <span className="font-medium text-zinc-200">
                         {exp.company}
                       </span>
-                      <span className="text-slate-600">·</span>
-                      <span className="inline-flex items-center gap-1 text-xs text-slate-400">
+                      <span className="text-zinc-600">·</span>
+                      <span className="inline-flex items-center gap-1 text-xs text-zinc-400">
                         <MapPin className="h-3 w-3" />
                         {exp.location}
                       </span>
                     </div>
 
                     {exp.projectTitle && (
-                      <p className="mt-3 rounded-lg border border-sky-400/25 bg-sky-400/10 px-3 py-1.5 text-xs font-medium text-sky-200">
+                      <p className="mt-3 rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-200">
                         Internship Build: {exp.projectTitle}
                       </p>
                     )}
 
                     {exp.badge && (
-                      <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 text-xs font-medium text-emerald-300">
-                        <BadgeCheck className="h-3.5 w-3.5 text-emerald-400" />
+                      <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-zinc-600/45 bg-zinc-800/75 px-2.5 py-1 text-xs font-medium text-zinc-200">
+                        <BadgeCheck className="h-3.5 w-3.5 text-red-400" />
                         {exp.badge}
                       </p>
                     )}
 
-                    <ul className="mt-4 space-y-2 text-sm leading-relaxed text-slate-300">
+                    <ul className="mt-4 space-y-2 text-sm leading-relaxed text-zinc-300">
                       {exp.highlights.map((item) => (
                         <li key={item} className="flex items-start gap-2">
-                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
+                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
                           <span>{item}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
 
-                  <div className="mt-5 flex flex-wrap gap-1.5 border-t border-white/[0.07] pt-3.5">
+                  <div className="mt-5 flex flex-wrap gap-1.5 border-t border-white/[0.08] pt-3.5">
                     {exp.skills.map((skill) => (
                       <span
                         key={skill}
-                        className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-slate-300"
+                        className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-zinc-300"
                       >
                         {skill}
                       </span>
